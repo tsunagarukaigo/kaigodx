@@ -77,6 +77,12 @@ button{font:inherit;font-size:15px;padding:8px 16px;border:0;border-radius:8px;b
 <button id="go">夜勤開始</button>
 <h6 id="ft">登場人物はフィクションですが、論文を参考にゲーム用にパロディしてます。</h6></div></div>
 <script>
+/* 【2026-11 発生率の見直し】
+   ・夜間の訪室目的(厚労省 老健事業R5 グループホーム夜勤 訪室回数記録 1人1夜勤)：定時巡視31.2/排せつ確認・対応21.6/不穏な動きの確認9.9/離床9.7回 → 夜間のトイレ誘導の比率を引き上げ(約2.3→数倍)、離床(転倒リスク)も引き上げ
+   ・転倒の時間帯：入所系の事故報告(宮崎市R5)で0〜3時台は少なく4〜7時台(起床時)に集中 → FH(時間帯倍率)
+   ・睡眠障害は認知症の重症度で大きく変わらない(Kwon&Lee 2021 系統的レビュー) → SLを平坦化(攻撃性・妄想・不穏などは重度ほど増加のまま)
+   ・夜勤職員の直接介護は600分中177分≒30%(同調査 タイムスタディ) → 夜間帯の対応時間比率の目安 */
+const FH={22:.8,23:.8,0:.75,1:.75,2:.3,3:.35,4:1.3,5:1.75,6:1.4,7:1.5,8:.3};
 let LG="ja";const i18=(a,b)=>LG==="en"?b:a;
 const NEN=["Mary","James","Dorothy","Robert","Helen","Harold","Betty","Walter","Margaret","Frank","Ruth","George","Patricia","Charles","Barbara","Eugene","Shirley","Arthur"];let names;const NJA=["山田 ハナ","佐藤 正男","鈴木 トメ","高橋 茂","田中 キヨ","伊藤 勇","渡辺 サチ","中村 昭","小林 フミ","加藤 実","吉田 ヨネ","山本 清","松本 ツル","井上 武","木村 スミ","林 孝","斎藤 ミツ","清水 進"];names=NJA;
 /* 対応時間 d は「実秒」(1秒=ゲーム内10分)。参考値のあるものは文献の分数÷10を基準にした。
@@ -91,7 +97,7 @@ LN=[[.4,.2,1.4,0,.1,0,0,.3,0],[.7,1,1.2,.3,.4,0,0,.8,0],[1,1,1.1,.5,.6,.1,0,1.2,
 /* 寝たきり度(裏設定): 0=J1 1=J2 2=A1 3=A2 4=B1 5=B2 6=C1 7=C2
    ACT=活動イベント全般の発生倍率(J=1が従来値) / MOB=徘徊・脱走・侵入・立ち上がり等「動ける人のみ」のイベント倍率
    SD=夕暮れ症候群の認知症度別係数(中等度で最大) / FL=転倒 / SL=睡眠障害の認知症度別係数 */
-const ACT=[1,1,.6,.35,.12,.06,.02,.005],MOB=[1,1,.4,.15,.02,0,0,0],SD=[1,1.1,1.25,1.5,1.5,1.3,.9],FL=[.6,.8,1,1.2,1.2,1.3,1],SL=[.4,.6,.9,1.2,1.4,1.5,1.2];
+const ACT=[1,1,.6,.35,.12,.06,.02,.005],MOB=[1,1,.4,.15,.02,0,0,0],SD=[1,1.1,1.25,1.5,1.5,1.3,.9],FL=[.6,.8,1,1.2,1.2,1.3,1],SL=[.7,.8,.9,1,1,1,.9];
 /* 夜勤帯の時間帯別の傾向(科研費21730454 夜勤1分間タイムスタディ)：
    排泄は22時が最多で以後1・3・5時と約2時間おきに山、巡視・観察は2時に最多(58%)、4時台はケア発生が最少、5〜6時は多種のケアが集中。
    キーは時刻(h)。TH=トイレ誘導の重み / PH=巡回の発生倍率 / HF=全体の発生率倍率 */
@@ -122,8 +128,10 @@ const GHV=[1.9,2.4,1.1,2.2,3.2,3.7,2.7,5.2,7,10.2,11,13.5,13.4,13.8,17.6,15.1,13
 sn=n=>n===1?i18("初出勤","First Night"):i18("夜勤"+n+"日目","Night "+n);
 const END=1020,$=id=>document.getElementById(id);
 let S,timer,carry={stage:1,st:0,total:0};
-function init(){if(!carry.ratio)carry.ratio=.3+Math.random()*.1;if(!carry.mood)carry.mood=Array.from({length:NN},()=>({a:0,u:0}));if(!carry.lv)carry.lv=Array.from({length:NN},()=>Math.floor(Math.random()*7));
+function init(){if(!carry.ratio)carry.ratio=.3+Math.random()*.1;if(!carry.mood)carry.mood=Array.from({length:NN},()=>({a:0,u:0}));if(!carry.dp)carry.dp=Array.from({length:NN},()=>.01+Math.random()*.03);if(!carry.lv)carry.lv=Array.from({length:NN},()=>Math.floor(Math.random()*7));
  S={no:carry.stage,dbl:Array(NN).fill(1),m:0,ev:Array(NN).fill(null),busy:null,st:carry.st,rest:false,nr:.02+Math.random()*.17,lv:carry.lv,mood:carry.mood,mod:Array(NN).fill(0),bd:Array.from({length:NN},()=>Math.floor(Math.random()*8)),pm:Array(NN).fill(0),inc:carry.inc||0,sched:[],rec:{},restMin:0,acclog:[],log:[],done:0,miss:0,over:false};
+ /* 開始直後から不穏(🌀)：確率＝(個人基本1〜4%＋クリアしたステージ数×1%)×気分係数(1+(怒り+不穏)/50)。効果は服薬後のせん妄🌀と同じ(S.mod=2) */
+ for(let i=0;i<NN;i++){const o=S.mood[i],mm=1+(o.a+o.u)/50;if(Math.random()<Math.min(1,((carry.dp[i]??.025)+.01*(carry.stage-1))*mm))S.mod[i]=2}
  for(let k=0;k<NN;k++){[{t:60+k*6.5,i:k,type:"meal"},{t:240+k*3.5,i:k,type:"med"},{t:840+k*5,i:k,type:"meal"}].forEach(s=>{if(Math.random()<carry.ratio*(.6+.133*S.lv[k]))S.sched.push(s)})}
  F=0;$("grid").style.gridTemplateRows="repeat("+(TF?3:NN/3)+",minmax(0,1fr))";$("grid").innerHTML=names.slice(0,NN).map((n,i)=>`<div class="c" data-i="${i}"><span class="bd"></span><div class="h"><span class="f">${i%2?"👴":"👵"}</span>${n}</div><div class="lv">${LG==="en"?"Dementia Lv. "+LVE[S.lv[i]]:"認知症度"+LVN[S.lv[i]]}</div><div class="e"></div><div class="bar"><i></i></div></div>`).join("");
  document.querySelectorAll(".c").forEach(c=>c.onclick=()=>tap(+c.dataset.i));showFloor();
@@ -132,9 +140,9 @@ function init(){if(!carry.ratio)carry.ratio=.3+Math.random()*.1;if(!carry.mood)c
 function say(s){S.log.unshift(s);S.log=S.log.slice(0,4);$("log").innerHTML=S.log.map(x=>"• "+x).join("<br>")}
 function give(i,type){if(S.ev[i])return false;S.ev[i]={type,left:T[type].dl};if(type==="sleepless"){const o=S.mood[i];o.u=Math.min(100,o.u+20);S.dbl[i]=2}return true}
 function pick(ri){const m=S.m,night=m>=360&&m<840,L=S.lv[ri];const hr=hrOf(m);
- const w=night?{toilet:28,wander:26,listen:16,escape:8,viol:12}:{toilet:20,wander:12,listen:25,escape:5,viol:12};
+ const w=night?{toilet:110,wander:26,listen:16,escape:8,viol:12}:{toilet:24,wander:12,listen:25,escape:5,viol:12};
  w.intrude=w.pica=w.delus=w.delir=8;w.nurse=10;w.odd=3;K.forEach((q,j)=>w[q]*=(night?LN:LD)[L][j]);w.toilet*=TH[hr]||1;
- w.fall=(night?5:12)*FL[L];w.sleepless=(night?16:1.5)*SL[L];w.pain=8;
+ w.fall=(night?9:12)*FL[L]*(FH[hr]??1);w.sleepless=(night?16:1.5)*SL[L];w.pain=8;
  w.gohome=ghW(m)*GHL[L];w.meshi=(m>=360&&m<660?12:.6)*MS[L];
  if(m<240)["viol","wander","escape","delus","listen","intrude","gohome"].forEach(q=>w[q]*=SD[L]);
  {const o=S.mood[ri],fa=1+o.a/35,fu=1+o.u/35;w.viol*=fa;w.listen*=1+(o.a+o.u)/70;["wander","escape","gohome"].forEach(q=>w[q]*=fu)}
@@ -176,7 +184,7 @@ function okMsg(i,t){const nm=names[i];S.done++;{const u=UP[t];if(u)S.st+=u*(.5+M
 function tick(){if(S.over)return;
  S.m+=1;const m=S.m,dt=.1;
  S.sched.forEach(s=>{if(!s.d&&s.t<=m&&give(s.i,s.type))s.d=1});
- const hr=hrOf(m);let p=RT?.0062*GHV[hr]*(1+.04*(carry.stage-1)):(m>=360&&m<840?.04:.022*(m<240?1.15:1))*(1+.32*(carry.stage-1))*(m>=420&&m<600?1-S.nr:1)*(HF[hr]||1);
+ const hr=hrOf(m);let p=RT?.0062*GHV[hr]*(1+.04*(carry.stage-1)):(m>=360&&m<840?.05:.022*(m<240?1.15:1))*(1+.32*(carry.stage-1))*(m>=420&&m<600?1-S.nr:1)*(HF[hr]||1);
  p*=NN/18;/* 1人あたりの発生率は維持し、全体の発生率を人数比で増減 */
  if(Math.random()<p){const ri=pickRes(),ty=ri<0?null:pick(ri);if(!ty){}else if(ty==="odd"){if(give(ri,"odd")){const c=ri%3;[ri-3,ri+3,c>0?ri-1:-1,c<2?ri+1:-1].filter(j=>j>=0&&j<NN&&(!TF||fl(j)===fl(ri))).forEach(j=>{if(Math.random()<ACT[S.bd[j]])give(j,"nurse")})}}else if(ty!=="intrude")give(ri,ty);else if(!S.ev[ri]){const fr=[...Array(NN).keys()].filter(j=>j!==ri&&!S.ev[j]&&(!TF||fl(j)===fl(ri)));if(fr.length){give(ri,"intrude");give(fr[Math.floor(Math.random()*fr.length)],"victim")}}}
  {const pp=(m>=360&&m<840?.0034:.0026)*(PH[hr]||1)*.2;/* 巡回の発生頻度：従来比80%減 */for(let i=0;i<NN;i++)if(S.bd[i]>=4&&Math.random()<pp)give(i,"patrol")}
