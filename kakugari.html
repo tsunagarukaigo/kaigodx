@@ -155,7 +155,8 @@ function overJingle(){const t=AC.currentTime+.1;[62,60,58].forEach((n,k)=>tone(m
 function go(){initAudio();startGame()}
 function btn(x,y,w,h,s,col){ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.fill();txt(s,x+w/2,y+h*.68,Math.round(h*.45),'#222')}
 function toggleSnd(){if(!AC){initAudio();return}snd=!snd;master.gain.value=snd?.5:0;if(state==='title')setBgm(snd?'title':null)}
-function postX(){const u='https://twitter.com/intent/tweet?text='+encodeURIComponent('角刈りチャレンジ STAGE '+stage+' / SCORE '+score+' を記録！ #角刈りチャレンジ');window.open(u,'_blank','noopener')}
+function postX(){const m='角刈りチャレンジ STAGE '+stage+' / SCORE '+score+' を記録！ #角刈りチャレンジ\nhttps://tsunagarukaigo.github.io/kaigodx/kakugari.html';const u='https://x.com/intent/post?text='+encodeURIComponent(m);let w=null;try{w=window.open(u,'_blank')}catch(e){}if(w){try{w.opener=null}catch(e){}}else{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}}
+cv.addEventListener('click',e=>{if(state!=='over')return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(x>=250&&x<=410&&y>=395&&y<=447)postX()});
 // input
 addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='a')keys.l=true;
@@ -169,7 +170,7 @@ addEventListener('keyup',e=>{
 cv.addEventListener('pointerdown',e=>{
   if(state==='title'||state==='over'){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,hit=(a,b,w,h)=>x>=a&&x<=a+w&&y>=b&&y<=b+h;
     if(state==='title'){if(hit(W-130,H-60,110,40))toggleSnd();else if(hit(140,400,200,56))go();return}
-    if(hit(70,395,160,52))go();else if(hit(250,395,160,52))postX();return}
+    if(hit(70,395,160,52))go();return}
   drag=e.clientX;cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove',e=>{
