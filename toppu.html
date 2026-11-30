@@ -88,7 +88,7 @@ function pickLv(m){if(hard)return pickHard();m=m||1;const mu=Math.min(11,Math.ma
 function pop(txt,c,y,big){pops.push({txt,c,y:y||110,x:W/2,life:1.3,big})}
 function hud(){$('st').textContent=stage;$('sc').textContent=score}
 function ov(title,html,btn,fn){$('ot').textContent=title;$('op').innerHTML=html;const b=$('ob');b.textContent=btn;b.onclick=fn;$('ov').classList.remove('hide')}
-function fit(){const a=$('app');a.style.zoom=1;if($('game').classList.contains('hide'))return;const h=a.getBoundingClientRect().height;if(h>0)a.style.zoom=Math.min(1,600/h)}
+function fit(){const a=$('app');a.style.zoom=1;if($('game').classList.contains('hide'))return;const h=a.getBoundingClientRect().height;if(h>0)a.style.zoom=Math.min(1,500/h)}
 addEventListener('resize',fit);
 function title(){st='title';$('app').style.zoom=1;$('ov').classList.add('hide');$('game').classList.add('hide');$('ts').classList.remove('hide');
   $('hc').classList.toggle('hide',!hard);const W1=hard?['彼','マント']:['彼女','スカート'];$('tp').innerHTML='歩く'+W1[0]+'に、下から突風がヒュウウッ！<br>風速に応じて、'+W1[1]+'がまくれる速さが変わります。<br>'+W1[1]+'が<b>全部まくれ上がったらゲームオーバー</b>。<br>その前に「おさえる」を押して、風がやむまで<b>押し続けよう</b>。<b>早いほど高得点！</b><br><span style="opacity:.75">ベスト：'+best+'点</span>'}
