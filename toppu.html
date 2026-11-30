@@ -49,6 +49,15 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:3/4}
 #ts button{font:inherit;border:0;cursor:pointer;color:#fff;background:linear-gradient(180deg,var(--accent2),var(--accent));border-radius:999px;font-weight:900;padding:14px 48px;font-size:22px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
 #ts button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
 .hide{display:none!important}
+#rb{padding:8px 26px;font-size:14px}
+#rv{background:rgba(10,12,30,.96);justify-content:flex-start;gap:6px;padding:12px;overflow-y:auto}
+#rv h2{font-size:18px}
+#rt{width:100%;font-size:12px;line-height:1.5;color:#e6e0f7}
+#rt table{width:100%;border-collapse:collapse;margin-top:6px}
+#rt td{padding:2px 4px;border-bottom:1px solid rgba(255,255,255,.14)}
+#rt td:nth-child(n+2){text-align:right}
+#rt td:first-child{text-align:left}
+#rt .rk{font-size:40px;font-weight:900;line-height:1.1;color:#ffd166}
 </style>
 </head>
 <body>
@@ -60,7 +69,8 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:3/4}
   <div class="meter"><span class="e">S</span><div class="track"><i id="fill"></i><canvas id="mk" width="12" height="16"></canvas></div><span class="e">G</span></div>
   <div class="stagewrap">
     <canvas id="c" width="360" height="480"></canvas>
-    <div class="ov" id="ov"><h2 id="ot"></h2><p id="op"></p><button id="ob"></button></div>
+    <div class="ov" id="ov"><h2 id="ot"></h2><p id="op"></p><button id="ob"></button><button id="ol" class="hide">結果ログ</button></div>
+    <div class="ov hide" id="rv"><h2 id="rr">結果ログ</h2><div id="rt"></div><button id="rb">もどる</button></div>
   </div>
   <button id="hold">おさえる</button>
   </div>
@@ -76,7 +86,7 @@ const rateOf=v=>Math.min(11.7,.25*v);           // 風の強さごとの「ま�
 const hsl=i=>'hsl('+Math.round(125-i*11)+',80%,60%)';
 const LBL=['PERFECT！','GREAT！','GOOD','OK','ギリギリ…'];
 const COL=['#7bd88f','#b5e06a','#ffd166','#ff9f5a','#ff5d73'];
-let audT=0,shot=0,holding=false,hard=false,hits=0,hitT=0,popped={},hh=[],flashT=0,flashTxt='',storm=0,burstUI=false,st='title',stage=1,score=0,lives=3,t=0,tw=0,bgx=0,gust=null,lift=0,disp=0,nextGust=2,wa=0,handT=0,lock=0,shake=0,pops=[],parts=[],best=0;
+let S={},audT=0,shot=0,holding=false,hard=false,hits=0,hitT=0,popped={},hh=[],flashT=0,flashTxt='',storm=0,burstUI=false,st='title',stage=1,score=0,lives=3,t=0,tw=0,bgx=0,gust=null,lift=0,disp=0,nextGust=2,wa=0,handT=0,lock=0,shake=0,pops=[],parts=[],best=0;
 try{best=+localStorage.getItem('windy_best')||0}catch(e){}
 
 function spdOf(lv){return spdOf0(lv)*1.3}
@@ -85,32 +95,39 @@ function pickHard(){const lam=Math.min(40,5+2*stage),mx=1-Math.exp(-92/lam);retu
 function pickBurst(){const w=[Math.max(.5,3-.5*(stage-1)),2,1+.4*(stage-1)],s=w[0]+w[1]+w[2];let r=Math.random()*s;for(let i=0;i<3;i++){r-=w[i];if(r<=0)return i+1}return 3}
 function revealSpd(){gust.rv=1;pop('💨 風速 '+gust.spd.toFixed(1)+'m/s（風力'+gust.lv+'）','#bfe6ff',100)}
 function pickLv(m){if(hard)return pickHard();m=m||1;const mu=Math.min(11,Math.max(m+1,1.5+(stage-1))),sg=Math.min(2.6,1.3+.1*(stage-1)),w=[];let sum=0;for(let i=1;i<=12;i++){const x=i<m?0:Math.exp(-Math.pow(i-mu,2)/(2*sg*sg));w.push(x);sum+=x}let r=Math.random()*sum;for(let i=0;i<12;i++){r-=w[i];if(r<=0)return i+1}return 12}
+function rec(k,p){const o=S[k]||(S[k]={n:0,p:0});o.n++;o.p+=p}
+const gs=k=>S[k]||{n:0,p:0};
+function calcRank(){const pn=S.pn||0;if(pn<1)return{r:'G',acc:0,P:0,R:0};
+  const P=S.pa/pn,rn=gs('ro').n+gs('er').n+gs('nsg').n,R=rn?gs('ro').n/rn:1,cr=gs('crit').n,air=gs('air').n;
+  const acc=Math.max(0,Math.min(100,60*P+20*R+Math.min(20,cr*5)-5*air));
+  const r=(acc>=96&&cr>=3&&air===0)?'マリリン':acc>=88?'S':acc>=78?'A':acc>=68?'B':acc>=58?'C':acc>=48?'D':acc>=38?'E':acc>=28?'F':'G';
+  return{r,acc,P,R}}
 function pop(txt,c,y,big){pops.push({txt,c,y:y||110,x:W/2,life:1.3,big})}
 function hud(){$('st').textContent=stage;$('sc').textContent=score}
-function ov(title,html,btn,fn){$('ot').textContent=title;$('op').innerHTML=html;const b=$('ob');b.textContent=btn;b.onclick=fn;$('ov').classList.remove('hide')}
+function ov(title,html,btn,fn){$('ot').textContent=title;$('op').innerHTML=html;const b=$('ob');b.textContent=btn;b.onclick=fn;$('ol').classList.add('hide');$('rv').classList.add('hide');$('ov').classList.remove('hide')}
 function fit(){const a=$('app');a.style.zoom=1;if($('game').classList.contains('hide'))return;const h=a.getBoundingClientRect().height;if(h>0)a.style.zoom=Math.min(1,500/h)}
 addEventListener('resize',fit);
 function title(){st='title';$('app').style.zoom=1;$('ov').classList.add('hide');$('game').classList.add('hide');$('ts').classList.remove('hide');
   $('hc').classList.toggle('hide',!hard);const W1=hard?['彼','マント']:['彼女','スカート'];$('tp').innerHTML='歩く'+W1[0]+'に、下から突風がヒュウウッ！<br>風速に応じて、'+W1[1]+'がまくれる速さが変わります。<br>'+W1[1]+'が<b>全部まくれ上がったらゲームオーバー</b>。<br>その前に「おさえる」を押して、風がやむまで<b>押し続けよう</b>。<b>早いほど高得点！</b><br><span style="opacity:.75">ベスト：'+best+'点</span>'}
-$('tb').addEventListener('click',()=>{if(st!=='title')return;$('ts').classList.add('hide');$('game').classList.remove('hide');fit();stage=1;score=0;lives=3;startStage()});
+$('tb').addEventListener('click',()=>{if(st!=='title')return;$('ts').classList.add('hide');$('game').classList.remove('hide');fit();S={};stage=1;score=0;lives=3;startStage()});
 function startStage(){audT=0;t=0;gust=null;storm=0;lift=0;disp=0;nextGust=1.2+Math.random()*1.3;pops=[];st='play';$('ov').classList.add('hide');hud();pop('STAGE '+stage,'#fff',200,true)}
 function endGame(){st='over';if(score>best){best=score;try{localStorage.setItem('windy_best',best)}catch(e){}}
-  setTimeout(()=>ov('GAME OVER',(hard?'マント':'スカート')+'が全部まくれてしまった！<br>STAGE '+stage+' で終了<br>スコア：<b>'+score+'</b>　ベスト：'+best,'タイトルへ',title),900)}
-function clearStage(){st='clear';const b=stage*300;score+=b;hud();if(score>best){best=score;try{localStorage.setItem('windy_best',best)}catch(e){}}
+  setTimeout(()=>{ov('GAME OVER',(hard?'マント':'スカート')+'が全部まくれてしまった！<br>STAGE '+stage+' で終了<br>スコア：<b>'+score+'</b>　ベスト：'+best,'タイトルへ',title);$('ol').classList.remove('hide')},900)}
+function clearStage(){st='clear';const b=stage*300;score+=b;rec('clr',b);hud();if(score>best){best=score;try{localStorage.setItem('windy_best',best)}catch(e){}}
   ov('STAGE '+stage+' CLEAR！','ステージボーナス <b>+'+b+'</b><br>スコア：<b>'+score+'</b><br>次はもっと強い風が吹きやすくなるよ！','次のステージへ',()=>{stage++;startStage()})}
 
 function press(){
   if(st!=='play'||lock>0)return;
   handT=.3;
-  if(gust&&gust.ph==='burst'){if(!gust.rv)revealSpd();score+=100;lift=Math.max(0,lift-.5);hud();pops.push({txt:'+100',c:'#ffd166',x:W/2+(Math.random()-.5)*120,y:150+Math.random()*30,life:.5});if(pops.length>14)pops.shift()}
+  if(gust&&gust.ph==='burst'){if(!gust.rv)revealSpd();score+=100;rec('burst',100);lift=Math.max(0,lift-.5);hud();pops.push({txt:'+100',c:'#ffd166',x:W/2+(Math.random()-.5)*120,y:150+Math.random()*30,life:.5});if(pops.length>14)pops.shift()}
   else if(gust&&(gust.ph==='rise'||gust.ph==='full')){
     if(gust.pr){lift=.4;gust.ph='held';return}
     const L=Math.max(1,Math.min(5,Math.ceil(lift)));
     const pts=Math.round((6-L)*100*(1+.1*(gust.lv-1)));
-    const cr=gust.ph==='rise'&&lift>=5-Math.min(1,Math.max(.2,.3*gust.rate));score+=pts+(cr?10000:0);lift=.4;gust.ph='held';gust.pr=1;hud();revealSpd();if(cr){shot=.45;audT=3.8;pops.push({txt:hard?'🤘メタルゾーン❕':'📸クリティカル❣️',c:hard?'#ff5d73':'#ffe066',y:210,x:W/2,life:1.9,big:true});pops.push({txt:'+10000',c:'#fff',y:242,x:W/2,life:1.9,big:true})}
+    const cr=gust.ph==='rise'&&lift>=5-Math.min(1,Math.max(.2,.3*gust.rate));score+=pts+(cr?10000:0);rec('L'+L,pts);S.pa=(S.pa||0)+(cr?1:(6-L)/5);S.pn=(S.pn||0)+1;if(cr)rec('crit',10000);lift=.4;gust.ph='held';gust.pr=1;hud();revealSpd();if(cr){shot=.45;audT=3.8;pops.push({txt:hard?'🤘メタルゾーン❕':'📸クリティカル❣️',c:hard?'#ff5d73':'#ffe066',y:210,x:W/2,life:1.9,big:true});pops.push({txt:'+10000',c:'#fff',y:242,x:W/2,life:1.9,big:true})}
     pop(LBL[L-1]+' +'+pts,COL[L-1],130,true);
   }else if(!gust||gust.ph==='fade'){
-    score=Math.max(0,score-50);lock=.5;hud();pop('空振り −50','#9aa0c8',130);
+    score=Math.max(0,score-50);rec('air',-50);lock=.5;hud();pop('空振り −50','#9aa0c8',130);
   }
 }
 function miss(){gust.ph='missed';gust.tm=0;lives=0;shake=.5;pop(hard?'ぐおぉっ！':'きゃーっ！','#ff6b8b',130,true);endGame()}
@@ -129,11 +146,11 @@ function update(dt){const bu=!!(gust&&gust.ph==='burst'&&st==='play');if(bu!==bu
     else{
       gust.tm+=dt;
       if(gust.ph==='rise'){lift=Math.min(5,lift+gust.rate*dt);if(lift>=5)miss();else if(gust.tm>=gust.dur){gust.ph='fade';gust.tm=0}}
-      else if(gust.ph==='burst'){lift=Math.min(5,lift+gust.rate*dt);if(lift>=5)miss();else if(gust.tm>gust.dur){gust.ph='fade';gust.tm=0;pop('耐えた！','#bfe6ff',130,true)}}
+      else if(gust.ph==='burst'){lift=Math.min(5,lift+gust.rate*dt);if(lift>=5)miss();else if(gust.tm>gust.dur){gust.ph='fade';gust.tm=0;pop('耐えた！','#bfe6ff',130,true);rec('sv',0)}}
       else if(gust.ph==='full'){if(gust.tm>.5)miss()}
-      else if(gust.ph==='held'){if(!holding)gust.ph='rise';else if(gust.tm>=gust.dur){gust.ph='fade';gust.tm=0}}
+      else if(gust.ph==='held'){if(!holding){gust.ph='rise';gust.er=1;rec('er',0)}else if(gust.tm>=gust.dur){gust.ph='fade';gust.tm=0}}
       else if(gust.ph==='missed'){if(gust.tm>.9){gust.ph='fade';gust.tm=0}}
-      else if(gust.ph==='fade'){if(gust.pr&&holding){const n=(gust.ns||0)+1;if(gust.tm>=.75*n){gust.ns=n;const pen=50*n*n;score=Math.max(0,score-pen);hud();pop('not sexy −'+pen,'#9aa0c8',130,true)}}lift=Math.max(0,lift-dt*3);if(lift<=0&&gust.tm>(gust.pr?.75:.3)&&!(gust.pr&&holding)){gust=null;nextGust=storm>0?.5+Math.random()*.7:(1.6+Math.random()*2.4)/(1+.07*stage)}}
+      else if(gust.ph==='fade'){if(gust.pr&&!holding&&!gust.rl){gust.rl=1;if(!gust.ns&&!gust.er)rec('ro',0)}if(gust.pr&&holding){const n=(gust.ns||0)+1;if(gust.tm>=.75*n){gust.ns=n;const pen=50*n*n;score=Math.max(0,score-pen);rec('ns',-pen);if(n===1)rec('nsg',0);hud();pop('not sexy −'+pen,'#9aa0c8',130,true)}}lift=Math.max(0,lift-dt*3);if(lift<=0&&gust.tm>(gust.pr?.75:.3)&&!(gust.pr&&holding)){gust=null;nextGust=storm>0?.5+Math.random()*.7:(1.6+Math.random()*2.4)/(1+.07*stage)}}
     }
     const p=t/DUR;$('fill').style.width=(p*100)+'%';$('mk').style.left=(p*100)+'%';
   }
@@ -553,6 +570,18 @@ $('fc').addEventListener('pointerdown',e=>{
     if(hits>=3){hits=0;hard=!hard;title();flashT=tt()+1.4;flashTxt=hard?'🤘 HARDCORE ON':'HARDCORE OFF'}
     break}
 });
+const ROWS=[['PERFECT！','L1'],['GREAT！','L2'],['GOOD','L3'],['OK','L4'],['ギリギリ…','L5'],[null,'crit'],['突風 連打','burst'],['空振り','air'],['not sexy','ns'],['ステージボーナス','clr']];
+const fp=n=>(n>0?'+':'')+n.toLocaleString();
+$('ol').onclick=()=>{
+  const k=calcRank(),pn=S.pn||0;
+  let h='<div>総合ランク</div><div class="rk">'+k.r+'</div><div>精度 '+Math.round(k.acc)+'点 ／ 押す '+Math.round(k.P*100)+'% ／ 離す '+Math.round(k.R*100)+'%<br>お手付き '+gs('air').n+'回 ／ クリティカル '+gs('crit').n+'回</div>';
+  h+='<table><tr><td>アクション</td><td>回数</td><td>点数</td></tr>';
+  for(const [lb,key] of ROWS){const o=gs(key);h+='<tr><td>'+(lb||(hard?'🤘メタルゾーン':'📸クリティカル'))+'</td><td>'+o.n+'</td><td>'+fp(o.p)+'</td></tr>'}
+  h+='<tr><td>耐えた（連打風）</td><td>'+gs('sv').n+'</td><td>—</td></tr>';
+  h+='<tr><td>早離し（離すとまくれる）</td><td>'+gs('er').n+'</td><td>—</td></tr>';
+  h+='<tr><td><b>スコア</b></td><td></td><td><b>'+score.toLocaleString()+'</b></td></tr></table>';
+  $('rt').innerHTML=h;$('ov').classList.add('hide');$('rv').classList.remove('hide')};
+$('rb').onclick=()=>{$('rv').classList.add('hide');$('ov').classList.remove('hide')};
 hud();title();requestAnimationFrame(loop);
 })();
 </script>
