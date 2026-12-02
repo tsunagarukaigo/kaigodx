@@ -48,7 +48,7 @@ button{font:inherit;font-size:15px;padding:8px 16px;border:0;border-radius:8px;b
 .ov.op h2{font-size:20px;margin:4px 0 6px}
 .ov.op h4{font-size:13px;margin:0 0 8px}
 .ov.op canvas{width:min(100%,240px);display:block;margin:0 auto;image-rendering:pixelated}
-#rtl,#twf{display:table;margin:-2px auto 8px;padding:3px 10px;border:2px solid #111;font-size:12px}#rtl.hide,#twf.hide{display:none}#grid{touch-action:pan-y}body{position:relative}
+#rtl,#twf,#sns{display:table;margin:-2px auto 8px;padding:3px 10px;border:2px solid #111;font-size:12px}#rtl.hide,#twf.hide,#sns.hide{display:none}#grid{touch-action:pan-y}body{position:relative}
 #bub{position:absolute;right:20px;bottom:24px;cursor:pointer;background:#fff;color:#d33a3a;border:2px solid #d33a3a;border-radius:12px;padding:2px 10px;font-size:13px;font-weight:700;z-index:3;animation:bl .6s infinite}#bub:after{content:"";position:absolute;right:-8px;top:50%;margin-top:-6px;border:6px solid transparent;border-left-color:#d33a3a;border-right:0}#bub.hide{display:none}
 .ov.op h6{font-size:10px;font-weight:400;color:#555;margin:10px 0 0;line-height:1.5}
 .ov.op button{background:#111;color:#fff;border-radius:0}
@@ -61,6 +61,9 @@ button{font:inherit;font-size:15px;padding:8px 16px;border:0;border-radius:8px;b
 .ov.op .lgb{width:auto;margin:0;padding:3px 10px;font-size:13px;font-weight:700;line-height:1.3;border:2px solid #111;border-radius:0;background:#fff;color:#111;cursor:pointer}
 .ov.op .lgb+.lgb{margin-left:-2px}
 .ov.op .lgb.on{background:#111;color:#fff}
+.c.fx{border-color:var(--bad);animation:shk .09s linear infinite}
+@keyframes shk{0%{transform:translateX(-3px)}50%{transform:translateX(3px)}100%{transform:translateX(-3px)}}
+.c .fxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:rgba(211,58,58,.9);color:#fff;font-size:11px;font-weight:700;line-height:1.2;padding:2px;z-index:2}.c .fxt:empty{display:none}
 </style></head><body>
 <div id="top"><div id="clock">16:00</div>
 <div class="bars"><div id="stg">夜勤の進行</div><div class="bar" id="pg"><i></i></div><div id="stl">疲労・ストレス</div><div class="bar" id="st"><i></i></div></div>
@@ -72,7 +75,7 @@ button{font:inherit;font-size:15px;padding:8px 16px;border:0;border-radius:8px;b
 <div class="ov op" id="ov"><span id="lg"><button class="lgb on" id="lgJ">JP</button><button class="lgb" id="lgE">EN</button></span><div>
 <canvas id="cv" width="168" height="96"></canvas>
 <h2 id="ttl">グループホーム夜勤ワンオペ物語</h2>
-<h4 id="stt">〜認知症利用者<span id="nn">18</span>名をおひとりで〜</h4><h5 id="rtl" class="hide">リアルタイムスタディモード</h5><h5 id="twf" class="hide">2階建てモード</h5>
+<h4 id="stt">〜認知症利用者<span id="nn">18</span>名をおひとりで〜</h4><h5 id="rtl" class="hide">リアルタイムスタディモード</h5><h5 id="twf" class="hide">2階建てモード</h5><h5 id="sns" class="hide">見守りセンサーモード</h5>
 <span id="i1">認知症の利用者</span><b id="n18">18名</b><span id="i2">を、あなた</span><b id="i3">ひとり</b><span id="i4">で見守る夜。<br>16:00〜翌9:00を乗り切ればクリア。</span>
 <button id="go">夜勤開始</button>
 <h6 id="ft">登場人物はフィクションですが、論文を参考にゲーム用にパロディしてます。</h6></div></div>
@@ -89,8 +92,8 @@ const NEN=["Mary","James","Dorothy","Robert","Helen","Harold","Betty","Walter","
    ・トイレ介助 7分8秒(トイレまでの往復込み・排泄時間除く／静岡県工業技術研究所 2024、別報告は6分22秒) → .7
    ・BPSDへの対応 平均6.8分(夜勤帯1分間タイムスタディ・特養96名／科研費21730454) → BPSD系の基準を約.7とし種類で増減
    ・脱走は徘徊より1秒長い(従来仕様)。食事・服薬・巡回・ナースコール等は適切な参考値が見つからず従来値 */
-const T={meal:{i:"🍚",n:"食事介助",d:.7,dl:9},med:{i:"💊",n:"服薬",d:.5,dl:9},toilet:{i:"🚽",n:"トイレ誘導",d:.7,dl:6},wander:{i:"🚶",n:"徘徊",d:.6,dl:6},listen:{i:"👂",n:"傾聴",d:.8,dl:9},escape:{i:"🏃",n:"脱走!",d:1.6,dl:4},viol:{i:"😡",n:"暴力・罵倒",d:.7,dl:6},intrude:{i:"🚪",n:"他人の部屋に侵入",d:.7,dl:6},victim:{i:"😨",n:"侵入被害対応",d:.6,dl:6},pica:{i:"😮",n:"異食",d:.8,dl:5},delus:{i:"👛",n:"物取られ妄想",d:1.2,dl:9},delir:{i:"🌀",n:"せん妄",d:.9,dl:6},nurse:{i:"🔔",n:"ナースコール",d:.5,dl:8},odd:{i:"🤪",n:"奇行",d:.6,dl:6},patrol:{i:"👀",n:"巡回",d:1,dl:10},fall:{i:"🧎",n:"転倒リスク",d:.8,dl:3.3},meshi:{i:"🍽️",n:"メシはまだか",d:.7,dl:8},sleepless:{i:"🌙",n:"不眠・覚醒",d:1.2,dl:8},pain:{i:"😣",n:"痛みの訴え",d:1,dl:8},gohome:{i:"🏠",n:"帰宅願望",d:.8,dl:7}};
-const TN={meal:"Meal Help",med:"Meds",toilet:"Toilet Help",wander:"Wandering",listen:"Listening",escape:"Escape!",viol:"Aggression",intrude:"Entering Room",victim:"Room Entered",pica:"Pica",delus:"Theft Delusion",delir:"Delirium",nurse:"Call Bell",odd:"Odd Behavior",patrol:"Rounds",fall:"Fall Risk",meshi:"Where's Dinner?",sleepless:"Awake",pain:"In Pain",gohome:"Wants Home"};const tn=k=>LG==="en"?TN[k]:T[k]["n"];const LVE=["I","IIa","IIb","IIIa","IIIb","IV","M"];
+const T={meal:{i:"🍚",n:"食事介助",d:.7,dl:9},med:{i:"💊",n:"服薬",d:.5,dl:9},toilet:{i:"🚽",n:"トイレ誘導",d:.7,dl:6},wander:{i:"🚶",n:"徘徊",d:.6,dl:6},listen:{i:"👂",n:"傾聴",d:.8,dl:9},escape:{i:"🏃",n:"脱走!",d:1.6,dl:4},viol:{i:"😡",n:"暴力・罵倒",d:.7,dl:6},intrude:{i:"🚪",n:"他人の部屋に侵入",d:.7,dl:6},victim:{i:"😨",n:"侵入被害対応",d:.6,dl:6},pica:{i:"😮",n:"異食",d:.8,dl:5},delus:{i:"👛",n:"物取られ妄想",d:1.2,dl:9},delir:{i:"🌀",n:"せん妄",d:.9,dl:6},nurse:{i:"🔔",n:"ナースコール",d:.5,dl:8},odd:{i:"🤪",n:"奇行",d:.6,dl:6},patrol:{i:"👀",n:"巡回",d:1,dl:10},fall:{i:"🧎",n:"転倒リスク",d:.8,dl:3.3},meshi:{i:"🍽️",n:"メシはまだか",d:.7,dl:8},sleepless:{i:"🌙",n:"不眠・覚醒",d:1.2,dl:8},pain:{i:"😣",n:"痛みの訴え",d:1,dl:8},gohome:{i:"🏠",n:"帰宅願望",d:.8,dl:7},sensor:{i:"📡",n:"センサー反応",d:.6,dl:8}};
+const TN={meal:"Meal Help",med:"Meds",toilet:"Toilet Help",wander:"Wandering",listen:"Listening",escape:"Escape!",viol:"Aggression",intrude:"Entering Room",victim:"Room Entered",pica:"Pica",delus:"Theft Delusion",delir:"Delirium",nurse:"Call Bell",odd:"Odd Behavior",patrol:"Rounds",fall:"Fall Risk",meshi:"Where's Dinner?",sleepless:"Awake",pain:"In Pain",gohome:"Wants Home",sensor:"Sensor Alert"};const tn=k=>LG==="en"?TN[k]:T[k]["n"];const LVE=["I","IIa","IIb","IIIa","IIIb","IV","M"];
 const LVN=["Ⅰ","Ⅱa","Ⅱb","Ⅲa","Ⅲb","Ⅳ","M"],K=["toilet","wander","listen","escape","viol","intrude","pica","delus","delir"],
 LD=[[.4,.2,1.6,0,.1,0,0,.3,0],[.6,1,1.4,.3,.4,0,0,.8,0],[.9,.9,1.2,.5,.6,.2,0,1.2,0],[1.4,1.2,.9,.9,1,1,1.4,.8,0],[1,.5,.7,.3,.5,.5,.5,.5,0],[1.6,1.4,.8,1.2,1.4,1.2,1.4,.8,.3],[1,.8,.6,1,1.5,.8,.3,1.8,1.6]],
 LN=[[.4,.2,1.4,0,.1,0,0,.3,0],[.7,1,1.2,.3,.4,0,0,.8,0],[1,1,1.1,.5,.6,.1,0,1.2,0],[1.2,.7,.8,.5,.8,.5,.8,.5,0],[1.4,1.8,1,1.5,1.4,1.8,.8,.8,.3],[1.6,1.4,.8,1.2,1.4,1.2,1.2,.8,.5],[1,1,.6,1.2,1.6,1,.3,1.8,1.8]];
@@ -118,7 +121,7 @@ const UP={listen:1.25,delus:1.5,victim:1.25,intrude:1};
 const MS=[.1,.5,1,1.6,2,2.4,.8];
 /* 裏モード：NN=編成人数(18/9)、RT=リアルタイムスタディモード
    RT：グループホーム調査対象高齢者1人あたりのケア時間(分/時、厚労省 老人保健健康増進等事業 図表3-2-3の読み取り値)に比例して発生率を決める */
-let NN=18,RT=false,TF=false,F=0,lastSw=0;/* TF=2階建てモード(9名×2フロア、F=表示中の階 0/1) */
+let NN=18,RT=false,TF=false,SENS=false,F=0,lastSw=0;/* TF=2階建てモード(9名×2フロア、F=表示中の階 0/1) */
 const fl=i=>Math.floor(i/9);
 /* 2階建て：#gridを幅200%にして1階を左半分・2階を右半分に並べ、translateXを0.8秒かけてスライドさせる */
 const showFloor=()=>{const g=document.getElementById("grid");g.style.width=TF?"200%":"100%";g.style.gridTemplateColumns="repeat("+(TF?6:3)+",minmax(0,1fr))";g.style.transition=TF?"transform .8s ease":"none";g.style.transform=TF&&F?"translateX(-50%)":"none";
@@ -129,17 +132,17 @@ sn=n=>n===1?i18("初出勤","First Night"):i18("夜勤"+n+"日目","Night "+n);
 const END=1020,$=id=>document.getElementById(id);
 let S,timer,carry={stage:1,st:0,total:0};
 function init(){if(!carry.ratio)carry.ratio=.3+Math.random()*.1;if(!carry.mood)carry.mood=Array.from({length:NN},()=>({a:0,u:0}));if(!carry.dp)carry.dp=Array.from({length:NN},()=>.01+Math.random()*.03);if(!carry.lv)carry.lv=Array.from({length:NN},()=>Math.floor(Math.random()*7));
- S={no:carry.stage,dbl:Array(NN).fill(1),m:0,ev:Array(NN).fill(null),busy:null,st:carry.st,rest:false,nr:.02+Math.random()*.17,lv:carry.lv,mood:carry.mood,mod:Array(NN).fill(0),bd:Array.from({length:NN},()=>Math.floor(Math.random()*8)),pm:Array(NN).fill(0),inc:carry.inc||0,sched:[],rec:{},restMin:0,acclog:[],log:[],done:0,miss:0,over:false};
+ S={no:carry.stage,dbl:Array(NN).fill(1),m:0,ev:Array(NN).fill(null),busy:null,st:carry.st,rest:false,nr:.02+Math.random()*.17,lv:carry.lv,mood:carry.mood,mod:Array(NN).fill(0),fx:{},bd:Array.from({length:NN},()=>Math.floor(Math.random()*8)),pm:Array(NN).fill(0),inc:carry.inc||0,sched:[],rec:{},restMin:0,acclog:[],log:[],done:0,miss:0,over:false};
  /* 開始直後から不穏(🌀)：確率＝(個人基本1〜4%＋クリアしたステージ数×1%)×気分係数(1+(怒り+不穏)/50)。効果は服薬後のせん妄🌀と同じ(S.mod=2) */
  for(let i=0;i<NN;i++){const o=S.mood[i],mm=1+(o.a+o.u)/50;if(Math.random()<Math.min(1,((carry.dp[i]??.025)+.01*(carry.stage-1))*mm))S.mod[i]=2}
  for(let k=0;k<NN;k++){[{t:60+k*6.5,i:k,type:"meal"},{t:240+k*3.5,i:k,type:"med"},{t:840+k*5,i:k,type:"meal"}].forEach(s=>{if(Math.random()<carry.ratio*(.6+.133*S.lv[k]))S.sched.push(s)})}
- F=0;$("grid").style.gridTemplateRows="repeat("+(TF?3:NN/3)+",minmax(0,1fr))";$("grid").innerHTML=names.slice(0,NN).map((n,i)=>`<div class="c" data-i="${i}"><span class="bd"></span><div class="h"><span class="f">${i%2?"👴":"👵"}</span>${n}</div><div class="lv">${LG==="en"?"Dementia Lv. "+LVE[S.lv[i]]:"認知症度"+LVN[S.lv[i]]}</div><div class="e"></div><div class="bar"><i></i></div></div>`).join("");
+ F=0;$("grid").style.gridTemplateRows="repeat("+(TF?3:NN/3)+",minmax(0,1fr))";$("grid").innerHTML=names.slice(0,NN).map((n,i)=>`<div class="c" data-i="${i}"><span class="bd"></span><div class="h"><span class="f">${i%2?"👴":"👵"}</span>${n}</div><div class="lv">${LG==="en"?"Dementia Lv. "+LVE[S.lv[i]]:"認知症度"+LVN[S.lv[i]]}</div><div class="e"></div><div class="bar"><i></i></div><div class="fxt"></div></div>`).join("");
  document.querySelectorAll(".c").forEach(c=>c.onclick=()=>tap(+c.dataset.i));showFloor();
  say(i18(`${sn(carry.stage)} 開始。食事・服薬の対象は約${Math.round(carry.ratio*100)}%の方。`,`${sn(carry.stage)} begins. About ${Math.round(carry.ratio*100)}% of residents need meal/medication help.`));
 }
 function say(s){S.log.unshift(s);S.log=S.log.slice(0,4);$("log").innerHTML=S.log.map(x=>"• "+x).join("<br>")}
-function give(i,type){if(S.ev[i])return false;S.ev[i]={type,left:T[type].dl};if(type==="sleepless"){const o=S.mood[i];o.u=Math.min(100,o.u+20);S.dbl[i]=2}return true}
-function pick(ri){const m=S.m,night=m>=360&&m<840,L=S.lv[ri];const hr=hrOf(m);
+function give(i,type,force){if(S.ev[i])return false;if(SENS){if(type==="wander"||type==="intrude"||type==="victim")return false;if(!force&&type!=="sensor"&&S.m>=360&&S.m<720)return false}S.ev[i]={type,left:T[type].dl};if(type==="sleepless"){const o=S.mood[i];o.u=Math.min(100,o.u+20);S.dbl[i]=2}return true}
+function pick(ri,only){const m=S.m,night=m>=360&&m<840,L=S.lv[ri];const hr=hrOf(m);
  const w=night?{toilet:110,wander:26,listen:16,escape:8,viol:12}:{toilet:24,wander:12,listen:25,escape:5,viol:12};
  w.intrude=w.pica=w.delus=w.delir=8;w.nurse=10;w.odd=3;K.forEach((q,j)=>w[q]*=(night?LN:LD)[L][j]);w.toilet*=TH[hr]||1;
  w.fall=(night?9:12)*FL[L]*(FH[hr]??1);w.sleepless=(night?16:1.5)*SL[L];w.pain=8;
@@ -148,30 +151,50 @@ function pick(ri){const m=S.m,night=m>=360&&m<840,L=S.lv[ri];const hr=hrOf(m);
  {const o=S.mood[ri],fa=1+o.a/35,fu=1+o.u/35;w.viol*=fa;w.listen*=1+(o.a+o.u)/70;["wander","escape","gohome"].forEach(q=>w[q]*=fu)}
  ["wander","escape","intrude","fall","gohome"].forEach(q=>w[q]*=MOB[S.bd[ri]]);
  if(RT){/* 図表3-3-1：GHの個別ケアは排尿・コミュニケーション支援が上位、行動上の問題への対応は相対的に少ない */["wander","escape","viol","intrude","pica","delus","delir","gohome","odd"].forEach(q=>w[q]*=.6);w.toilet*=1.4;w.listen*=1.3}
- let r=Math.random()*Object.values(w).reduce((a,b)=>a+b),k;for(k in w){if((r-=w[k])<0)break}return k}
+ if(SENS&&!only){w.wander=w.fall=w.intrude=0}
+ if(only)for(const q in w)if(!only.includes(q))w[q]=0;
+ const tot=Object.values(w).reduce((a,b)=>a+b);if(!(tot>0))return null;
+ let r=Math.random()*tot,k;for(k in w){if((r-=w[k])<0)break}return k}
 function pickRes(){const b=S.lv.map(v=>1+(v-3)*.0417),B=b.reduce((a,c)=>a+c);let r=Math.random()*B;for(let i=0;i<NN;i++){if((r-=b[i]*ACT[S.bd[i]]*[1,.2,6][S.mod[i]]*S.dbl[i]*(1+(S.mood[i].a+S.mood[i].u)/60))<0)return i}return -1}
 function tap(i){if(Date.now()-lastSw<350)return;if(S.over||!S.ev[i]||S.ev[i].doing)return;
  if(S.busy){say(i18("いま別の方に対応中です！","You're already helping someone else!"));return}
- rs(false);S.ev[i].doing=true;const ty=S.ev[i].type,d=(ty==="patrol"?.25:1)*Math.max(.2,T[ty].d*(["meal","med","toilet"].includes(ty)?1+.1*Math.max(0,S.lv[i]-2):1)+Math.random()*1.75-.5);S.busy={i,left:d,tot:d}}
+ if(S.ev[i].type==="sensor"&&sensorTap(i))return;
+  rs(false);S.ev[i].doing=true;const ty=S.ev[i].type,d=(ty==="patrol"?.25:1)*Math.max(.2,T[ty].d*(["meal","med","toilet"].includes(ty)?1+.1*Math.max(0,S.lv[i]-2):1)+Math.random()*1.75-.5);S.busy={i,left:d,tot:d}}
+/* 見守りセンサーモード(SENS)：開始画面の歩いている特定の人をタップで切替。
+   ・新イベント「センサー反応」(巡回と同じ発生確率を全利用者に適用)。22:00〜04:00はセンサー反応のみ発生。徘徊・転倒リスク・侵入・侵入被害は自然発生しない
+   ・タップ時：1〜5%で「転倒事故発生」(事故+3)。そうでなければストレスを0.5〜4下げ、寝たきり度別の確率(SCV)で SCL のいずれかのイベントに変化(そのまま対応)
+   ・SCV：施設内の転倒は「最も自立している層」と「最重度の介護度」で低く、中間で高い逆U字(Bavaria 528施設・7万件超の転倒/ Rubenstein 1994 平均1.5回/床・年)→ J1 .4 / J2 .5 / A1 .5 / A2 .45 / B1 .25 / B2 .12 / C1・C2 .05
+   ・ステージをクリアするごとに変化確率が+6%(全員一律加算、上限100%) */
+const SCV=[.4,.5,.5,.45,.25,.12,.05,.05],SCL=["fall","toilet","listen","viol","pica","delus","odd","delir","meshi","pain","gohome"];
+function sensorTap(i){const nm=names[i];
+ if(Math.random()<.01+Math.random()*.04){S.ev[i]=null;S.inc+=3;S.fx[i]={txt:i18("転倒事故発生","Fall accident"),left:40};
+  S.acclog.push({m:S.m,who:nm,what:i18("センサー反応への駆けつけが間に合わず転倒（重大事故）","Fell before staff arrived after the sensor alert (major incident)")});
+  say(i18(`🚨 ${nm}様が転倒…重大事故`,`🚨 ${nm} fell… major incident`));return true}
+ S.st=Math.max(0,S.st-(.5+Math.random()*3.5));
+ if(Math.random()<Math.min(1,SCV[S.bd[i]]+.06*(carry.stage-1))){const nt=pick(i,SCL);if(nt)S.ev[i]={type:nt,left:T[nt].dl}}
+ /* 変化しなかった場合はセンサー反応の「対応中」時間は不要：タップ即完了 */
+ if(S.ev[i].type==="sensor"){const r=S.rec.sensor||(S.rec.sensor={n:0,min:0,miss:0});r.n++;S.ev[i]=null;S.done++;return true}
+ return false}
 /* 事故報告：事故(S.inc)が増えた見逃しを「いつ・誰が・どんな事故か」で記録 */
-const ACCT={escape:"施設外へ脱走（重大事故）",wander:"徘徊中に転倒",med:"服薬漏れ",intrude:"他の利用者の居室に侵入しトラブル",pica:"異物を誤飲し緊急受診",delir:"せん妄が悪化し夜間救急対応",patrol:"巡回が滞り、褥瘡・状態変化の発見が遅れた",fall:"立ち上がろうとして転倒"};const ACCE={escape:"Left the facility (major incident)",wander:"Fell while wandering",med:"Missed medication",intrude:"Entered another resident's room, causing a conflict",pica:"Swallowed a foreign object; emergency hospital visit",delir:"Delirium worsened; night emergency response",patrol:"Rounds lapsed; pressure sore / change in condition found late",fall:"Fell while trying to stand up"};
+const ACCT={escape:"施設外へ脱走（重大事故）",wander:"徘徊中に転倒",med:"服薬漏れ",intrude:"他の利用者の居室に侵入しトラブル",pica:"異物を誤飲し緊急受診",delir:"せん妄が悪化し夜間救急対応",patrol:"巡回が滞り、褥瘡・状態変化の発見が遅れた",fall:"立ち上がろうとして転倒",meal:"食事介助を見逃し、誤嚥事故（重大事故）"};const ACCE={escape:"Left the facility (major incident)",wander:"Fell while wandering",med:"Missed medication",intrude:"Entered another resident's room, causing a conflict",pica:"Swallowed a foreign object; emergency hospital visit",delir:"Delirium worsened; night emergency response",patrol:"Rounds lapsed; pressure sore / change in condition found late",fall:"Fell while trying to stand up",meal:"Missed meal assistance; aspiration accident (major incident)"};
 const clk=m=>String((16+Math.floor(m/60))%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
 function fail(i){const t=S.ev[i].type,i0=S.inc;const r=S.rec[t]||(S.rec[t]={n:0,min:0,miss:0});r.miss++;fail0(i);if(S.inc>i0)S.acclog.push({m:S.m,who:names[i],what:(LG==="en"?ACCE:ACCT)[t]||tn(t)})}
 function fail0(i){const e=S.ev[i],t=e.type;S.ev[i]=null;S.miss++;bump(i,t,6);
  const nm=names[i];
  if(t==="gohome"){S.st+=6;say(i18(`🏠 ${nm}様が「家に帰る」と玄関へ向かってしまう…`,`🏠 ${nm} says "I'm going home" and heads for the front door…`));if(Math.random()<.4*MOB[S.bd[i]])give(i,"wander")}
- else if(t==="escape"){S.inc+=2;say(i18(`🚨 ${nm}様が施設外へ脱走…重大事故`,`🚨 ${nm} got out of the facility… major incident`))}
+ else if(t==="escape"){S.inc+=2;S.fx[i]={txt:i18("脱走事故発生","Elopement incident"),left:40};say(i18(`🚨 ${nm}様が施設外へ脱走…重大事故`,`🚨 ${nm} got out of the facility… major incident`))}
  else if(t==="wander"){S.inc++;say(i18(`⚠ ${nm}様が徘徊中に転倒`,`⚠ ${nm} fell while wandering`))}
  else if(t==="med"){S.inc++;say(i18(`⚠ ${nm}様の服薬漏れ`,`⚠ ${nm} missed their medication`));S.st+=4}
  else if(t==="toilet"){S.st+=8;say(i18(`${nm}様、トイレに間に合わず失禁…更衣と清掃`,`${nm} didn't make it to the toilet… clothes change and cleanup`))}
  else if(t==="viol"){S.st+=15;say(i18(`${nm}様の暴力・罵倒で心が削られる…`,`${nm}'s verbal and physical outbursts are wearing you down…`))}
  else if(t==="listen"){S.st+=8;say(i18(`${nm}様が不安で泣き出してしまった`,`${nm} got anxious and started crying`))}else if(t==="intrude"){S.inc++;say(i18(`🚪 ${nm}様が他の方の部屋に侵入、トラブルに`,`🚪 ${nm} walked into another resident's room, causing trouble`))}else if(t==="victim"){S.st+=10;say(i18(`😨 ${nm}様が部屋に入られて怯えている…`,`😨 ${nm} is frightened after someone entered their room…`))}else if(t==="pica"){S.inc++;S.st+=3;say(i18(`⚠ ${nm}様が異物を誤飲、緊急受診`,`⚠ ${nm} swallowed a foreign object — emergency hospital visit`))}else if(t==="delus"){S.st+=10;say(i18(`${nm}様「財布を盗ったでしょう」責められ続けた…`,`${nm}: "You stole my wallet!" You were accused over and over…`))}else if(t==="delir"){S.inc++;S.st+=6;say(i18(`⚠ ${nm}様のせん妄が悪化、夜間救急対応`,`⚠ ${nm}'s delirium worsened — night emergency response`))}else if(t==="odd"){S.st+=6;say(i18(`🤪 ${nm}様の奇行で周囲が騒然…`,`🤪 ${nm}'s odd behavior has everyone in an uproar…`))}else if(t==="nurse"){S.st+=3;say(i18(`🔔 ${nm}様のナースコールが鳴り続ける…`,`🔔 ${nm}'s call bell keeps ringing…`))}
  else if(t==="meshi"){S.st+=7;say(i18(`🍽️ ${nm}様「メシはまだか！」と訴え続けて収まらない…`,`🍽️ ${nm} keeps demanding "Where's my dinner?!" and won't settle…`))}
- else if(t==="patrol"){S.pm[i]++;S.st+=3;if(S.pm[i]>=2){S.pm[i]=0;S.inc++;say(i18(`⚠ ${nm}様の巡回が滞り、褥瘡・状態変化の発見が遅れた`,`⚠ Rounds for ${nm} lapsed — pressure sore / change in condition found late`))}else say(i18(`${nm}様の巡回ができなかった…`,`Couldn't make rounds on ${nm}…`))}
+ else if(t==="sensor"){S.st+=3;say(i18(`📡 ${nm}様のセンサー反応に気づけなかった…`,`📡 You missed the sensor alert for ${nm}…`))}
+  else if(t==="patrol"){S.pm[i]++;S.st+=3;if(S.pm[i]>=2){S.pm[i]=0;S.inc++;say(i18(`⚠ ${nm}様の巡回が滞り、褥瘡・状態変化の発見が遅れた`,`⚠ Rounds for ${nm} lapsed — pressure sore / change in condition found late`))}else say(i18(`${nm}様の巡回ができなかった…`,`Couldn't make rounds on ${nm}…`))}
  else if(t==="fall"){S.inc++;S.st+=5;say(i18(`⚠ ${nm}様が立ち上がろうとして転倒`,`⚠ ${nm} fell trying to stand up`))}
  else if(t==="sleepless"){S.st+=4;say(i18(`${nm}様が眠れず落ち着かない…`,`${nm} can't sleep and is restless…`));if(Math.random()<.3*MOB[S.bd[i]])give(i,"wander")}
  else if(t==="pain"){S.st+=4;say(i18(`${nm}様の痛みに気づけず不穏になった`,`${nm}'s pain went unnoticed and they became agitated`));if(Math.random()<.4)give(i,"viol")}
- else{S.st+=5;say(i18(`${nm}様の食事が進まず、摂取量が低下`,`${nm} isn't eating well — intake has dropped`))}}
+ else{S.st+=5;say(i18(`${nm}様の食事が進まず、摂取量が低下`,`${nm} isn't eating well — intake has dropped`));if(t==="meal"&&Math.random()<.02+.01*S.lv[i]){S.inc+=3;S.fx[i]={txt:i18("誤嚥事故発生","Aspiration accident"),left:40};say(i18(`🚨 ${nm}様が食事中に誤嚥…重大事故`,`🚨 ${nm} aspirated during the meal… major incident`))}}}
 function okMsg(i,t){const nm=names[i];S.done++;{const u=UP[t];if(u)S.st+=u*(.5+Math.random())}if(t==="nurse"&&Math.random()<.5)S.st+=1;
  if(t==="med"&&!S.mod[i]){const r=Math.random();if(r<.18){S.mod[i]=1;say(i18(`✨ ${nm}様、薬が効いて落ち着いた`,`✨ ${nm} is calmer now that the medication has kicked in`))}else if(r<.25){S.mod[i]=2;say(i18(`🌀 ${nm}様が服薬後にせん妄状態に…`,`🌀 ${nm} became delirious after taking the medication…`))}}
  if(t==="listen"){const o=S.mood[i];o.a=Math.max(0,o.a-6);o.u=Math.max(0,o.u-6)}
@@ -183,16 +206,17 @@ function okMsg(i,t){const nm=names[i];S.done++;{const u=UP[t];if(u)S.st+=u*(.5+M
  else if(t==="meshi"){S.st=Math.max(0,S.st-.3);say(i18(`${nm}様「メシはまだか」…お茶とお菓子で落ち着かれた`,`${nm}: "Where's dinner?"… settled down with tea and snacks`))}else if(!UP[t])S.st=Math.max(0,S.st-.3);if(t==="viol"&&Math.random()<.5){S.st+=20;say(i18(`💔 ${nm}様の暴言・暴力で大きな精神ダメージ…`,`💔 ${nm}'s abuse and violence took a heavy emotional toll…`))}}
 function tick(){if(S.over)return;
  S.m+=1;const m=S.m,dt=.1;
- S.sched.forEach(s=>{if(!s.d&&s.t<=m&&give(s.i,s.type))s.d=1});
+ S.sched.forEach(s=>{if(!s.d&&s.t<=m&&give(s.i,s.type,true))s.d=1});
  const hr=hrOf(m);let p=RT?.0062*GHV[hr]*(1+.04*(carry.stage-1)):(m>=360&&m<840?.05:.022*(m<240?1.15:1))*(1+.32*(carry.stage-1))*(m>=420&&m<600?1-S.nr:1)*(HF[hr]||1);
  p*=NN/18;/* 1人あたりの発生率は維持し、全体の発生率を人数比で増減 */
- if(Math.random()<p){const ri=pickRes(),ty=ri<0?null:pick(ri);if(!ty){}else if(ty==="odd"){if(give(ri,"odd")){const c=ri%3;[ri-3,ri+3,c>0?ri-1:-1,c<2?ri+1:-1].filter(j=>j>=0&&j<NN&&(!TF||fl(j)===fl(ri))).forEach(j=>{if(Math.random()<ACT[S.bd[j]])give(j,"nurse")})}}else if(ty!=="intrude")give(ri,ty);else if(!S.ev[ri]){const fr=[...Array(NN).keys()].filter(j=>j!==ri&&!S.ev[j]&&(!TF||fl(j)===fl(ri)));if(fr.length){give(ri,"intrude");give(fr[Math.floor(Math.random()*fr.length)],"victim")}}}
- {const pp=(m>=360&&m<840?.0034:.0026)*(PH[hr]||1)*.2;/* 巡回の発生頻度：従来比80%減 */for(let i=0;i<NN;i++)if(S.bd[i]>=4&&Math.random()<pp)give(i,"patrol")}
+ if(!(SENS&&m>=360&&m<720)&&Math.random()<p){const ri=pickRes(),ty=ri<0?null:pick(ri);if(!ty){}else if(ty==="odd"){if(give(ri,"odd")){const c=ri%3;[ri-3,ri+3,c>0?ri-1:-1,c<2?ri+1:-1].filter(j=>j>=0&&j<NN&&(!TF||fl(j)===fl(ri))).forEach(j=>{if(Math.random()<ACT[S.bd[j]])give(j,"nurse")})}}else if(ty!=="intrude")give(ri,ty);else if(!S.ev[ri]){const fr=[...Array(NN).keys()].filter(j=>j!==ri&&!S.ev[j]&&(!TF||fl(j)===fl(ri)));if(fr.length){give(ri,"intrude");give(fr[Math.floor(Math.random()*fr.length)],"victim")}}}
+ {const pp=(m>=360&&m<840?.0034:.0026)*(PH[hr]||1)*.2;/* 巡回の発生頻度：従来比80%減 */const inW=SENS&&m>=360&&m<720;for(let i=0;i<NN;i++){if(S.bd[i]>=4&&!inW&&Math.random()<pp)give(i,"patrol");if(SENS&&Math.random()<pp)give(i,"sensor")}}
  let act=0;
  for(let i=0;i<18;i++){const e=S.ev[i];if(!e)continue;act++;if(!e.doing){e.left-=dt;if(e.left<=0)fail(i);else{const r=e.left/T[e.type].dl;if(r<.5)bump(i,e.type,r<.4?.25:.1)}}}
  S.st+=.006*act;if(act>=4)S.st+=.1;/* サイン4つ以上の同時発生：ストレス+1/秒(1tick=0.1秒) */if(S.rest&&!S.busy){S.st=Math.max(0,S.st-.02);S.restMin++}if(m%60===0){if(!S.rh)S.st+=1;S.rh=0}
  if(S.busy){S.busy.left-=dt;if(S.busy.left<=0){const i=S.busy.i,t=S.ev[i].type;{const r=S.rec[t]||(S.rec[t]={n:0,min:0,miss:0});r.n++;r.min+=S.busy.tot*10}S.ev[i]=null;S.busy=null;okMsg(i,t)}}
- if(S.inc>=5)return end("lose",i18("事故が重なり、施設は大きな問題に…","Incidents piled up and the facility is in serious trouble…"));
+ for(const k in S.fx)if(--S.fx[k].left<=0)delete S.fx[k];
+  if(S.inc>=5)return end("lose",i18("事故が重なり、施設は大きな問題に…","Incidents piled up and the facility is in serious trouble…"));
  if(S.st>=100)return end("lose",i18("心身が限界。夜勤者が倒れてしまった…","You've hit your limit. The night-shift caregiver collapsed…"));
  if(m>=END)return end("win");
  draw()}
@@ -206,7 +230,7 @@ function draw(){const m=S.m,h=(16+Math.floor(m/60))%24,mm=String(m%60).padStart(
  if(S.busy){const e=S.ev[S.busy.i];w.innerHTML=`${T[e.type].i} ${i18(tn(e.type).replace("!","")+"対応中…","Handling: "+tn(e.type).replace("!","")+"…")}<div class="bar"><i style="width:${(1-S.busy.left/S.busy.tot)*100}%"></i></div>`}
  else w.textContent=S.rest?i18("☕️ 休憩中…（回復はごくわずか）","☕️ Resting… (very little recovery)"):i18("待機中（サインの出た利用者をタップ）","Standby (tap a resident who needs help)");
  document.querySelectorAll(".c").forEach((c,i)=>{const e=S.ev[i],r=e?e.left/T[e.type].dl:0;
-  c.className="c"+(e?(e.doing?" doing":(r<.4?" hot":" on")):"");
+  c.className="c"+(e?(e.doing?" doing":(r<.4?" hot":" on")):"")+(S.fx[i]?" fx":"");c.querySelector(".fxt").textContent=S.fx[i]?S.fx[i].txt:"";
   c.querySelector(".e").textContent=e?T[e.type].i+tn(e.type):"";const bd=c.querySelector(".bd");bd.textContent=["","✨","🌀"][S.mod[i]];bd.className="bd b"+S.mod[i];
   c.querySelector(".bar i").style.width=e&&!e.doing?r*100+"%":"0"})}
 function end(r,msg){S.over=true;clearInterval(timer);draw();
@@ -235,6 +259,7 @@ rb.onpointerdown=e=>{e.preventDefault();if(S&&S.busy)return;rs(true)};
 rb.oncontextmenu=e=>e.preventDefault();
 (function(){const c=$("cv"),x=c.getContext("2d"),W=c.width,H=c.height,G=H-6;
 const E=Array.from({length:18},(_,i)=>({x:Math.random()*W,v:(.15+Math.random()*.2)*(i%2?1:-1),row:i%2,cane:i%3===0,ph:Math.random()*8}));
+const TG=Math.floor(Math.random()*18);window.tgPos=()=>{const e=E[TG];return{x:e.x+1.5,y:G-e.row*6-6}};
 const R=(a,b,w,h)=>x.fillRect(Math.round(a),Math.round(b),w,h);
 let t=0;
 function fac(){const G=H-26;x.fillStyle="#111";
@@ -267,6 +292,7 @@ $("bub").onclick=()=>{if(S&&!S.over)goFloor(1-F)};g.addEventListener("pointerup"
 {const setN=n=>{if(n===9){TF=false;$("twf").classList.add("hide")}NN=n;applyLang()};let c9=0,t9,cd=0,td,ct=0,tt;
 $("n18").onclick=()=>{clearTimeout(t9);t9=setTimeout(()=>c9=0,2000);if(++c9>=9){c9=0;setN(NN===18?9:18)}};
 $("cv").onclick=e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)*168/r.width,y=(e.clientY-r.top)*96/r.height;
+ {const p=tgPos();if(Math.abs(x-p.x)<=8&&Math.abs(y-p.y)<=10){SENS=!SENS;$("sns").classList.toggle("hide",!SENS);cd=0;ct=0;return}}
  if(x>=74&&x<=93&&y>=50&&y<=74){clearTimeout(td);td=setTimeout(()=>cd=0,2000);if(++cd>=5){cd=0;RT=!RT;$("rtl").classList.toggle("hide",!RT)}}else if(x>=108&&x<=122&&y>=31&&y<=46){cd=0;if(NN===9)return;clearTimeout(tt);tt=setTimeout(()=>ct=0,2000);if(++ct>=10){ct=0;TF=!TF;$("twf").classList.toggle("hide",!TF)}}else{cd=0;ct=0}}}
 
 function applyLang(){if(!$("lgJ"))return;const en=LG==="en";names=en?NEN:NJA;
@@ -277,7 +303,7 @@ $("work").textContent=i18("待機中","Standby");$("bub").textContent=i18("お�
 rb.textContent=i18("☕️ 休憩（押している間）","☕️ Hold to Rest");
 $("ttl").textContent=i18("グループホーム夜勤ワンオペ物語","Japanese Night Care");
 $("stt").innerHTML=en?`~ Caring for <span id="nn">${NN}</span> residents with dementia, all alone ~`:`〜認知症利用者<span id="nn">${NN}</span>名をおひとりで〜`;
-$("rtl").textContent=i18("リアルタイムスタディモード","Real-Time Study Mode");$("twf").textContent=i18("2階建てモード","Two-Floor Mode");
+$("rtl").textContent=i18("リアルタイムスタディモード","Real-Time Study Mode");$("twf").textContent=i18("2階建てモード","Two-Floor Mode");$("sns").textContent=i18("見守りセンサーモード","Watch Sensor Mode");
 $("i1").textContent=i18("認知症の利用者","Tonight, you're watching over ");$("n18").textContent=en?NN+" residents":NN+"名";
 $("i2").textContent=i18("を、あなた"," with dementia ");$("i3").textContent=i18("ひとり","all by yourself");
 $("i4").innerHTML=i18("で見守る夜。<br>16:00〜翌9:00を乗り切ればクリア。",".<br>Survive from 16:00 until 09:00 the next morning to win.");
