@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>登録施設介護支援 報酬シミュレーター</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--tx:#1e2a26;--mu:#66736d;--bd:#dde3df;--ac:#0f766e;--acb:#e3f3f0;--ok:#15803d;--wn:#b45309;--ng:#b91c1c;--hl:#fff7e0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121816;--card:#1b2420;--tx:#e6ede9;--mu:#9aa8a1;--bd:#2d3a34;--ac:#4fd1c0;--acb:#173833;--ok:#4ade80;--wn:#fbbf24;--ng:#f87171;--hl:#3a3216}}
+:root[data-theme="dark"]{--bg:#121816;--card:#1b2420;--tx:#e6ede9;--mu:#9aa8a1;--bd:#2d3a34;--ac:#4fd1c0;--acb:#173833;--ok:#4ade80;--wn:#fbbf24;--ng:#f87171;--hl:#3a3216}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+header{padding:18px 20px 6px;max-width:1180px;margin:auto}
+h1{font-size:20px;margin:0}header p{margin:4px 0 0;color:var(--mu);font-size:12.5px}
+main{max-width:1180px;margin:auto;padding:12px 20px 40px;display:grid;grid-template-columns:350px 1fr;gap:16px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+h2{font-size:14px;margin:0 0 10px;color:var(--ac)}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+label small{color:var(--mu);font-size:11px;display:block}
+input[type=number],select{width:96px;padding:5px 6px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit;text-align:right}
+input[type=range]{width:130px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+button{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+button.s{background:var(--acb);color:var(--ac)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi div{background:var(--acb);border-radius:8px;padding:9px 11px}
+.kpi b{display:block;font-size:19px}.kpi span{font-size:11.5px;color:var(--mu)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;white-space:nowrap}
+th,td{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:600}
+tr.best td{background:var(--hl)}
+.tag{font-weight:700}.ok{color:var(--ok)}.wn{color:var(--wn)}.ng{color:var(--ng)}
+.adv li{margin:6px 0}.adv{padding-left:18px;margin:0}
+.note{font-size:11.5px;color:var(--mu)}
+.warn{color:var(--ng);font-size:12px}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.gr{grid-template-columns:1fr}}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+svg text{fill:var(--mu);font-size:10px}
+</style>
+</head>
+<body>
+<header>
+<h1>登録施設介護支援 報酬シミュレーター</h1>
+<p>第278回介護給付費分科会 資料1（改定の方向性）に基づく概算ツール。単価は居宅介護支援の基本単位をベースにした仮置きで、正式な告示で変わります。</p>
+</header>
+<main>
+<section>
+<div class="card"><h2>① 住宅の定員・入居者</h2>
+<label>定員（人）<input type="number" id="cap" value="100" min="0"></label>
+<label>入居率（%）<input type="number" id="occ" value="90" min="0" max="100"></label>
+<button class="s" id="auto">定員×入居率で内訳を自動配分</button>
+<div style="height:8px"></div>
+<div class="g2">
+<label>要支援1<input type="number" id="s1" value="2" min="0"></label>
+<label>要支援2<input type="number" id="s2" value="5" min="0"></label>
+<label>要介護1<input type="number" id="n1" value="20" min="0"></label>
+<label>要介護2<input type="number" id="n2" value="20" min="0"></label>
+<label>要介護3<input type="number" id="n3" value="18" min="0"></label>
+<label>要介護4<input type="number" id="n4" value="13" min="0"></label>
+<label>要介護5<input type="number" id="n5" value="12" min="0"></label>
+</div>
+<div id="cnt" class="note"></div>
+</div>
+<div class="card"><h2>② ケアマネ体制</h2>
+<label>自社ケアマネ数（常勤換算）<input type="number" id="cm" value="2" min="1" step="0.5"></label>
+<label>同じケアマネが持つ居宅利用者数<small>一体運営時（合計）</small><input type="number" id="home" value="0" min="0"></label>
+<div id="shr" style="margin:4px 0 8px"></div>
+<label>外部ケアマネへ分配する人数<small>入居者本人の選択が前提</small><input type="number" id="ext" value="0" min="0"></label>
+<button class="s" id="applyBest">最適な分配人数を自動入力</button>
+<div style="height:8px"></div>
+<label>ケアプランデータ連携＋事務職員あり<small>上限 44→49件</small><input type="checkbox" id="ict"></label>
+<label>1人あたり人件費（円/月）<small>法定福利費込みの目安</small><input type="number" id="cost" value="450000" step="10000" style="width:110px"></label>
+</div>
+<div class="card"><h2>③ 単価の仮定</h2>
+<label>処遇改善加算 2.1% を含める<input type="checkbox" id="kz" checked></label>
+<label>地域単価（円）<input type="number" id="rate" value="10" step="0.01"></label>
+<div class="scroll" style="margin-top:6px"><table id="ptb">
+<tr><th>登録施設の単価（単位/月・手修正可）</th><th>要介護1・2</th><th>要介護3〜5</th></tr>
+<tr id="pr0"><td>ⅰ 44件以下（ICT＋事務は49件以下）</td><td><input type="number" id="p00" value="1086"></td><td><input type="number" id="p10" value="1411"></td></tr>
+<tr id="pr1"><td>ⅱ 45〜59件（ICTは50〜59件）</td><td><input type="number" id="p01" value="544"></td><td><input type="number" id="p11" value="704"></td></tr>
+<tr id="pr2"><td>ⅲ 60件以上</td><td><input type="number" id="p02" value="326"></td><td><input type="number" id="p12" value="422"></td></tr>
+</table></div>
+<p class="note">現在の区分の行が黄色になります。</p>
+<label style="margin-top:10px">要支援の月額単価（単位）<small>介護予防支援Ⅱ 472</small><input type="number" id="ps" value="472"></label>
+
+
+</div>
+</section>
+<section>
+<div class="card"><h2>シナリオ比較グラフ（入力に連動して変化）</h2>
+<div class="gr"><div><div class="note">棒グラフ：濃い棒＝月間報酬／薄い棒＝概算利益（万円）</div><div id="g1"></div></div><div><div class="note">折れ線：取扱件数と1人あたり月間報酬（段差＝逓減の境目、●＝各シナリオの位置）</div><div id="g2"></div></div></div>
+<div id="scs"></div></div>
+<div class="card"><h2>要介護度別の収益比較</h2>
+<div class="gr"><div><div class="note">① 介護度別の月間報酬（自社担当分・現在の体制、万円）</div><div id="g3"></div></div><div><div class="note">② 同じ入居者数で重度度の構成を変えた場合（現在の体制、濃い棒＝報酬／薄い棒＝利益、万円）</div><div id="g4"></div></div></div>
+<div class="scroll" style="margin-top:10px"><table id="lvt"></table></div>
+<p class="note">軽度中心＝要支援30%／要介護1・2 55%／要介護3〜5 15%、重度中心＝5%／25%／70%の仮定です。重度が多いほど単価は高いですが、ケアマネの業務負荷も増える点に注意してください。要支援は取扱件数に1/3で数えています。</p></div>
+<div class="card"><h2>月間報酬の見込み</h2>
+<div class="kpi" id="kpi"></div>
+<div class="scroll" style="margin-top:10px"><table id="tb"></table></div>
+</div>
+<div class="card"><h2>評価とアドバイス</h2><ul class="adv" id="adv"></ul></div>
+<div class="card"><h2>ケアマネ人数別の比較（外部分配は各人数で最適化）</h2>
+<div class="scroll"><table id="cmp"></table></div>
+</div>
+<div class="card"><h2>外部へ分配する人数と月間利益（自社ケアマネ数は現在の入力）</h2>
+<div id="chart"></div>
+<p class="note">折れ線の段差が、44件（ICT時49件）や60件の境目で起きる単価の切り替わりです。</p>
+</div>
+<p class="note">※本ツールは公開資料からの概算です。逓減制は取扱件数に要支援1/3換算を含め、居宅利用者を名簿の先頭に置く扱いを前提にしています。外部ケアマネへの分配は、ホームが特定の事業所へ誘導することなく、入居者が他事業所を選べると説明した上での選択結果として行う必要があります（囲い込み防止の趣旨）。</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let P=[[1086,544,326],[1411,704,422]];
+const yen=v=>Math.round(v).toLocaleString('ja-JP')+'円';
+const num=id=>Math.max(0,parseFloat($(id).value)||0);
+function inp(){
+  P=[[num('p00'),num('p01'),num('p02')],[num('p10'),num('p11'),num('p12')]];
+  const c12=num('n1')+num('n2'),c345=num('n3')+num('n4')+num('n5'),s=num('s1')+num('s2');
+  return{c12,c345,s,N:c12+c345+s,home:num('home'),ratio:1,up:0,
+    pS:num('ps'),kz:$('kz').checked?1.021:1,rate:num('rate'),cost:num('cost'),T1:$('ict').checked?50:45};
+}
+function calc(o,c,k){
+  const own=o.N>0?Math.max(0,o.N-k)/o.N:0;
+  const a12=o.c12*own/c,a345=o.c345*own/c,s=o.s*own/c;
+  const L=o.home/c+a12+a345+s/3,Lc=Math.ceil(L-1e-9);
+  const t=Lc<o.T1?0:(Lc<60?1:2);
+  const pr=g=>(P[g][0]-(P[g][0]-P[g][t])*o.ratio)*(1+o.up);
+  const p12=pr(0),p345=pr(1);
+  const units=c*(a12*p12+a345*p345+s*o.pS)*o.kz;
+  const y=units*o.rate;
+  return{k,own:o.N-k,c,L,Lc,t,p12,p345,units,y,profit:y-c*o.cost,
+    n12:o.c12*own,n345:o.c345*own,ns:o.s*own};
+}
+function best(o,c){
+  let b=null;
+  for(let k=0;k<=Math.max(0,o.N-1);k++){
+    const r=calc(o,c,k);
+    if(r.Lc>=60)continue;
+    if(!b||r.profit>b.profit+1)b=r;
+  }
+  return b||calc(o,c,Math.max(0,o.N-1));
+}
+function rate(r,o){
+  const m=o.T1-1-r.Lc;
+  if(r.own<=0)return['✕ 自社担当なし','ng'];
+  if(r.Lc>=60)return['✕ 最低単価・過負荷','ng'];
+  if(r.Lc>=o.T1)return['▲ 逓減で全員減額','wn'];
+  if(r.L<20)return['△ 稼働に余力（収益性低）','wn'];
+  if(m<=3)return['◎ 満額単価・上限近く','ok'];
+  return['○ 満額単価・余力あり','ok'];
+}
+const tn=['ⅰ','ⅱ','ⅲ'];
+function render(){
+  const o=inp(),c=Math.max(0.5,num('cm')||1);
+  const cap=num('cap');
+  $('cnt').innerHTML=`合計 <b>${o.N}</b> 人`+(cap&&o.N>cap?`<span class="warn"> ／定員 ${cap} 人を超えています</span>`:'');
+  const k=Math.min(num('ext'),o.N);
+  const r=calc(o,c,k),b=best(o,c),rt=rate(r,o);
+  const avg=r.own>0?r.y/r.own:0;
+  $('kpi').innerHTML=[
+    [yen(r.y),'月間報酬（総額）'],[yen(r.y*.9),'保険給付（9割）'],[yen(r.y*.1),'利用者負担（1割）'],
+    [yen(r.profit),'人件費控除後の概算利益'],[r.L.toFixed(1)+' 件/人','取扱件数（要支援1/3換算）'],
+    ['区分'+tn[r.t],'適用される単価区分'],[yen(avg),'1人あたり月額平均']
+  ].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  const rows=[['要介護1・2',r.n12,r.p12],['要介護3〜5',r.n345,r.p345],['要支援1・2',r.ns,o.pS]];
+  $('tb').innerHTML='<tr><th>区分</th><th>自社担当(人)</th><th>単価(単位/月)</th><th>小計(単位)</th><th>小計(円)</th></tr>'+
+    rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1].toFixed(1)}</td><td>${Math.round(x[2]*(x[0]=='要支援1・2'?1:1))}</td><td>${Math.round(x[1]*x[2]*o.kz)}</td><td>${yen(x[1]*x[2]*o.kz*o.rate)}</td></tr>`).join('')+
+    `<tr><td><b>合計</b></td><td><b>${r.own}</b></td><td></td><td><b>${Math.round(r.units)}</b></td><td><b>${yen(r.y)}</b></td></tr>`;
+  // 比較表
+  const list=[];
+  for(let i=1;i<=8;i++){const x=best(o,i);list.push(x)}
+  const top=list.reduce((a,x)=>x.profit>a.profit?x:a,list[0]);
+  $('cmp').innerHTML='<tr><th>自社ケアマネ</th><th>外部へ分配</th><th>自社担当</th><th>件数/人</th><th>区分</th><th>月間報酬</th><th>概算利益</th><th>評価</th></tr>'+
+    list.map(x=>{const q=rate(x,o);return`<tr class="${x===top?'best':''}"><td>${x.c}名${x===top?' ★':''}</td><td>${x.k}人</td><td>${x.own}人</td><td>${x.L.toFixed(1)}</td><td>${tn[x.t]}</td><td>${yen(x.y)}</td><td>${yen(x.profit)}</td><td class="tag ${q[1]}">${q[0]}</td></tr>`}).join('');
+  // アドバイス
+  const Ltot=o.home+o.c12+o.c345+o.s/3;
+  const min=T=>Math.max(1,Math.ceil(Ltot/(T-1)));
+  const A=[];
+  A.push(`<b>現状（自社${c}名・自社担当${r.own}人）</b>：1人あたり<b>${r.L.toFixed(1)}件</b>で区分${tn[r.t]}。<span class="tag ${rt[1]}">${rt[0]}</span>`+
+    (r.t==0?` あと${o.T1-1-r.Lc}件までは満額単価です。`:r.t==1?` 超過分だけでなく入居者全員の単価が下がる仕組みなので、${o.T1-1}件以内に収める方が有利になりやすい水準です。`:' 負担に対して報酬が低く、体制見直しが必要です。'));
+  if(b.k!==k)A.push(`<b>外部ケアマネへの分配</b>：自社${c}名のままなら、<b>${b.k}人</b>を外部ケアマネに任せる（自社担当${b.own}人・${b.L.toFixed(1)}件/人・区分${tn[b.t]}）と概算利益が<b>${yen(b.profit)}</b>になり、現在の入力より${yen(b.profit-r.profit)}${b.profit>=r.profit?'増えます':'減ります'}。`);
+  else A.push(`<b>外部ケアマネへの分配</b>：自社${c}名の場合、現在の分配人数（${k}人）が利益面で最も良い水準です。`);
+  A.push(`<b>人数の目安</b>：全員を自社で受けて満額単価（区分ⅰ）に収める最少人数は<b>${min(o.T1)}名</b>`+
+    (!$('ict').checked?`（ICT連携＋事務職員の配置で上限が49件になると${min(50)}名）`:'')+
+    `。人件費まで含めた比較では<b>自社${top.c}名＋外部${top.k}人分配</b>が最も利益が高くなりました（概算${yen(top.profit)}／月）。`);
+  if(top.profit<0)A.push('<span class="ng">どの体制でも人件費を回収できない見込みです。</span>居宅利用者との一体運営（同じケアマネが居宅も担当）や、地域生活相談員の兼務で固定費を薄める検討が必要です。');
+  if(o.home>0)A.push(`<b>一体運営の注意</b>：居宅${o.home}件を名簿の先頭に置くため、合計で${o.T1-1}件を超えると登録施設側の入居者全員が減額されます。居宅の新規受任は慎重に。`);
+  A.push('<b>運営上の注意</b>：地域生活相談員を1名以上置く（ケアマネ・社会福祉主事で兼務可）／管理者は実務5年以上の常勤専従ケアマネ／他事業所を選べる旨と外部相談窓口の連絡先を入居者・家族へ説明する必要があります。');
+  $('adv').innerHTML=A.map(x=>`<li>${x}</li>`).join('');
+  // シナリオ比較グラフ
+  let stb=null;
+  for(let i=1;i<=8;i++)for(let q=0;q<=Math.max(0,o.N-1);q++){const x=calc(o,i,q);if(x.Lc>o.T1-4)continue;if(!stb||x.profit>stb.profit+1)stb=x}
+  if(!stb)stb=calc(o,8,Math.max(0,o.N-1));
+  const S=[['現在','#f59e0b',r,'現在の設定'],['最適','#16a34a',top,'最適（利益最大）'],['安定','#2563eb',stb,'収益安定化']];
+  const GW=420,GH=230;
+  const vs=S.flatMap(s=>[s[2].y,s[2].profit]),mxv=Math.max(...vs,1),mnv=Math.min(...vs,0);
+  const by=v=>18+(GH-64)*(1-(v-mnv)/(mxv-mnv||1));
+  let bars=`<line x1="20" x2="${GW-10}" y1="${by(0)}" y2="${by(0)}" stroke="var(--bd)"/>`;
+  S.forEach((s,i)=>{const gx=30+i*130;
+    [[s[2].y,1],[s[2].profit,.45]].forEach((d,j)=>{const x=gx+j*40,y0=by(0),y1=by(d[0]);
+      bars+=`<rect x="${x}" y="${Math.min(y0,y1)}" width="34" height="${Math.max(1,Math.abs(y1-y0))}" fill="${s[1]}" opacity="${d[1]}" rx="3"/><text x="${x+17}" y="${Math.min(y0,y1)-3}" text-anchor="middle">${Math.round(d[0]/10000)}</text>`});
+    bars+=`<text x="${gx+37}" y="${GH-24}" text-anchor="middle" style="font-weight:700">${s[0]}</text><text x="${gx+37}" y="${GH-10}" text-anchor="middle">${s[2].c}名／外部${s[2].k}人</text>`});
+  $('g1').innerHTML=`<svg viewBox="0 0 ${GW} ${GH}" width="100%" role="img" aria-label="シナリオ別の月間報酬と利益">${bars}</svg>`;
+  const wt=o.c12+o.c345+o.s/3;
+  const cu=x=>{const res=Math.max(0,x-o.home/c);if(!wt||res<=0)return 0;const xc=Math.ceil(x-1e-9),t=xc<o.T1?0:(xc<60?1:2),pr=g=>(P[g][0]-(P[g][0]-P[g][t])*o.ratio)*(1+o.up);return res/wt*(o.c12*pr(0)+o.c345*pr(1)+o.s*o.pS)*o.kz*o.rate};
+  const xs=[];for(let x=10;x<=70;x++)xs.push(x);
+  const cy=xs.map(cu),my=Math.max(...cy,...S.map(s=>s[2].y/s[2].c),1);
+  const lx=x=>36+(GW-46)*(Math.min(70,Math.max(10,x))-10)/60,ly=v=>14+(GH-44)*(1-v/my);
+  let ln=[o.T1-.5,59.5].map(x=>`<line x1="${lx(x)}" x2="${lx(x)}" y1="14" y2="${GH-30}" stroke="var(--bd)" stroke-dasharray="4 3"/><text x="${lx(x)+3}" y="24">${Math.floor(x)}件</text>`).join('');
+  ln+=`<polyline fill="none" stroke="var(--mu)" stroke-width="1.8" points="${xs.map((x,i)=>lx(x)+','+ly(cy[i])).join(' ')}"/>`;
+  S.forEach(s=>{ln+=`<circle cx="${lx(s[2].L)}" cy="${ly(s[2].y/s[2].c)}" r="6" fill="${s[1]}" stroke="var(--card)" stroke-width="2"/>`});
+  ln+=`<text x="36" y="${GH-14}">10件</text><text x="${GW-46}" y="${GH-14}">70件/人</text><text x="2" y="12">${Math.round(my/10000)}万円</text>`;
+  $('g2').innerHTML=`<svg viewBox="0 0 ${GW} ${GH}" width="100%" role="img" aria-label="取扱件数と1人あたり月間報酬">${ln}</svg>`;
+  $('scs').innerHTML=S.map(s=>`<div style="margin-top:6px"><span class="dot" style="background:${s[1]}"></span><b>${s[3]}</b>：自社${s[2].c}名・外部${s[2].k}人・${s[2].L.toFixed(1)}件/人（区分${tn[s[2].t]}）・報酬${yen(s[2].y)}・利益${yen(s[2].profit)}</div>`).join('')+'<p class="note">収益安定化＝1人あたり件数を逓減の境目（44件、ICT時49件）より3件以上下に保ち、入退去で1件増えても全員減額にならない体制のうち、利益が最大のものです。</p>';
+  [0,1,2].forEach(t=>$('pr'+t).className=t==r.t?'best':'');
+  const tot=r.own+o.home,pr1=tot>0?r.own/tot*100:0,pr2=100-pr1;
+  $('shr').innerHTML=tot>0?`<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--bd)"><div style="width:${pr1}%;background:#0f766e;color:#fff;font-size:11px;line-height:22px;text-align:center;overflow:hidden">${pr1>=15?Math.round(pr1)+'%':''}</div><div style="width:${pr2}%;background:#f59e0b;color:#1e2a26;font-size:11px;line-height:22px;text-align:center;overflow:hidden">${pr2>=15?Math.round(pr2)+'%':''}</div></div><div class="note"><span class="dot" style="background:#0f766e"></span>登録施設（自社担当） ${r.own}人（${pr1.toFixed(0)}%）　<span class="dot" style="background:#f59e0b"></span>居宅 ${o.home}人（${pr2.toFixed(0)}%）</div>`:'<div class="note">利用者数を入力すると割合を表示します</div>';
+  // 要介護度別の収益比較
+  const lv=[['要支援1','s1','#94a3b8',0],['要支援2','s2','#94a3b8',0],['要介護1','n1','#2563eb',1],['要介護2','n2','#2563eb',1],['要介護3','n3','#7c3aed',2],['要介護4','n4','#7c3aed',2],['要介護5','n5','#7c3aed',2]];
+  const fr=o.N>0?r.own/o.N:0,lp=[o.pS,r.p12,r.p345];
+  const lr=lv.map(l=>{const n=num(l[1])*fr;return{n,y:n*lp[l[3]]*o.kz*o.rate}});
+  const mx3=Math.max(...lr.map(d=>d.y),1);
+  let b3=`<line x1="16" x2="${GW-6}" y1="${GH-40}" y2="${GH-40}" stroke="var(--bd)"/>`;
+  lr.forEach((d,i)=>{const x=24+i*56,h=(GH-70)*d.y/mx3,y=GH-40-h;b3+=`<rect x="${x}" y="${y}" width="40" height="${Math.max(1,h)}" fill="${lv[i][2]}" rx="3"/><text x="${x+20}" y="${y-3}" text-anchor="middle">${Math.round(d.y/10000)}</text><text x="${x+20}" y="${GH-26}" text-anchor="middle">${lv[i][0].replace('要','')}</text><text x="${x+20}" y="${GH-13}" text-anchor="middle">${d.n.toFixed(1)}人</text>`});
+  $('g3').innerHTML=`<svg viewBox="0 0 ${GW} ${GH}" width="100%" role="img" aria-label="介護度別の月間報酬">${b3}</svg>`;
+  const mixes=[['軽度中心','#94a3b8',[.3,.55,.15]],['現在','#f59e0b',null],['重度中心','#7c3aed',[.05,.25,.7]]];
+  const mr=mixes.map(m=>{const o2=m[2]?{...o,s:o.N*m[2][0],c12:o.N*m[2][1],c345:o.N*m[2][2]}:o;return{m,o2,x:calc(o2,c,k)}});
+  const v4=mr.flatMap(d=>[d.x.y,d.x.profit]),mx4=Math.max(...v4,1),mn4=Math.min(...v4,0);
+  const by4=v=>18+(GH-64)*(1-(v-mn4)/(mx4-mn4||1));
+  let b4=`<line x1="20" x2="${GW-10}" y1="${by4(0)}" y2="${by4(0)}" stroke="var(--bd)"/>`;
+  mr.forEach((d,i)=>{const gx=30+i*130;
+    [[d.x.y,1],[d.x.profit,.45]].forEach((e,j)=>{const x=gx+j*40,y0=by4(0),y1=by4(e[0]);
+      b4+=`<rect x="${x}" y="${Math.min(y0,y1)}" width="34" height="${Math.max(1,Math.abs(y1-y0))}" fill="${d.m[1]}" opacity="${e[1]}" rx="3"/><text x="${x+17}" y="${Math.min(y0,y1)-3}" text-anchor="middle">${Math.round(e[0]/10000)}</text>`});
+    b4+=`<text x="${gx+37}" y="${GH-24}" text-anchor="middle" style="font-weight:700">${d.m[0]}</text><text x="${gx+37}" y="${GH-10}" text-anchor="middle">介護3〜5 ${Math.round(d.o2.c345)}人</text>`});
+  $('g4').innerHTML=`<svg viewBox="0 0 ${GW} ${GH}" width="100%" role="img" aria-label="重度度構成別の報酬と利益">${b4}</svg>`;
+  $('lvt').innerHTML='<tr><th>構成</th><th>要支援</th><th>要介護1・2</th><th>要介護3〜5</th><th>件数/人</th><th>区分</th><th>月間報酬</th><th>現在との差</th></tr>'+mr.map(d=>{const df=d.x.y-r.y;return`<tr><td><span class="dot" style="background:${d.m[1]}"></span>${d.m[0]}</td><td>${Math.round(d.o2.s)}人</td><td>${Math.round(d.o2.c12)}人</td><td>${Math.round(d.o2.c345)}人</td><td>${d.x.L.toFixed(1)}</td><td>${tn[d.x.t]}</td><td>${yen(d.x.y)}</td><td class="${df>=0?'ok':'ng'}">${df>=0?'+':'−'}${yen(Math.abs(df))}</td></tr>`}).join('');
+  // グラフ
+  const pts=[];for(let i=0;i<=Math.max(0,o.N-1);i++){pts.push(calc(o,c,i))}
+  const W=600,H=190,pl=52,pb=22;
+  const ys=pts.map(p=>p.profit),mn=Math.min(...ys,0),mx=Math.max(...ys,1);
+  const X=i=>pl+(W-pl-8)*(pts.length>1?i/(pts.length-1):0),Y=v=>8+(H-pb-8)*(1-(v-mn)/(mx-mn||1));
+  const bi=b.k,ci=Math.min(k,pts.length-1);
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="外部分配人数と利益">
+  <line x1="${pl}" x2="${W-8}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--bd)"/>
+  <polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${pts.map((p,i)=>X(i)+','+Y(p.profit)).join(' ')}"/>
+  <circle cx="${X(bi)}" cy="${Y(pts[bi].profit)}" r="5" fill="var(--ok)"/><text x="${X(bi)+7}" y="${Y(pts[bi].profit)-6}">最適 ${bi}人</text>
+  <circle cx="${X(ci)}" cy="${Y(pts[ci].profit)}" r="4" fill="var(--wn)"/>
+  <text x="2" y="14">${Math.round(mx/1000)}千円</text><text x="2" y="${H-pb}">${Math.round(mn/1000)}千円</text>
+  <text x="${pl}" y="${H-4}">外部分配 0人</text><text x="${W-80}" y="${H-4}">${pts.length-1}人</text></svg>`;
+}
+document.querySelectorAll('input').forEach(e=>e.addEventListener('input',render));
+$('auto').onclick=()=>{
+  const n=Math.round(num('cap')*num('occ')/100),w=[1,2,8,8,7,5,5],t=w.reduce((a,b)=>a+b,0);
+  const ids=['s1','s2','n1','n2','n3','n4','n5'];let rem=n;
+  ids.forEach((id,i)=>{const v=i==ids.length-1?rem:Math.round(n*w[i]/t);$(id).value=v;rem-=v});render();
+};
+$('applyBest').onclick=()=>{const o=inp();$('ext').value=best(o,Math.max(0.5,num('cm')||1)).k;render()};
+render();
+</script>
+</body>
+</html>
