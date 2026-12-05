@@ -23,12 +23,15 @@ button:active{background:var(--fg);color:var(--bg)}small{opacity:.7}
 <script>
 const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],cl=v=>Math.max(0,Math.min(100,v));
 const CAT={
-R:{e:[3,0,0,1],g:["足取りが軽くなった","「まだ歩けるぞ」と笑った","膝の痛みが和らいだ","一人で立ち上がれた","トイレまで自分で行けた","療法士に褒められ照れた","手すりを離して数歩進めた","姿勢がしゃんとした","孫に見せたいと意欲が出た","階段を一段上れた"],b:["膝が痛いと顔をしかめた","張り切りすぎて筋肉痛","転びそうになりヒヤリ","「もう疲れた」と拒否された","めまいでふらついた","汗をかき過ぎて脱水気味","やる気が出ず座り込んだ","腰を痛めたようだ","訓練室の音に戸惑った","途中で眠ってしまった"]},
-N:{e:[1,0,1,3],g:["完食して笑顔","「うまい」と二杯目を所望","血色がよくなった","好物の煮物で食が進んだ","体重が少し増えた","むせずに飲み込めた","水分をしっかり摂れた","便通が整った","旬の味に季節を感じた","肌のつやが戻った"],b:["むせ込んで咳が止まらない","「味が薄い」とご機嫌ななめ","半分残してしまった","食欲が出ない様子","口に合わず拒否","食べ過ぎて胃もたれ","入れ歯が合わず痛そう","飲み込みに時間がかかった","好物を我慢してしょんぼり","配膳に気づかず冷めてしまった"]},
-S:{e:[0,3,4,0],g:["昔話で大盛り上がり","久しぶりに大声で笑った","若い頃の歌を口ずさんだ","「また明日も」と言われた","新しい友人ができた","得意の将棋で勝って得意げ","家族の写真を見て笑顔","脳トレで全問正解","手先を動かし集中できた","季節の話題で会話が弾んだ"],b:["話が噛み合わず寂しそう","同じ話を繰り返し混乱","騒がしくて疲れた","他の利用者と口論に","家族を思い出して寂しがった","負けて拗ねた","人混みで不安そう","話の途中で眠ってしまった","「わしは邪魔者か」とつぶやいた","昔の記憶が曖昧で戸惑った"]},
-C:{e:[1,0,2,2],g:["さっぱりして気持ちよさそう","「極楽じゃ」と目を細めた","清潔な服で背筋が伸びた","皮膚の状態が良好","ぐっすり眠れた","失敗なく過ごせた","髭も爪もきれいになった","見守りで安心した表情","痛みなく移乗できた","自分でできる部分が増えた"],b:["湯冷めして鼻水","お湯が熱いと怒った","恥ずかしがって拒否","移乗時にバランスを崩した","皮膚が赤くなっている","夜中に何度も目を覚ました","失禁で落ち込んだ","声かけに驚いて興奮","着替えを嫌がり長引いた","入浴後に立ちくらみ"]},
-M:{e:[0,1,0,4],g:["数値が安定した","薬の飲み忘れなし","先生に「順調」と言われた","咳や痰が減った","顔色が明るい","不安が減り落ち着いた","痛みが軽くなった","血圧が落ち着いた","睡眠が改善した","早期発見で安心"],b:["薬が合わず眠気とふらつき","待ち時間で疲れた","注射を嫌がって泣いた","検査結果に要注意項目","副作用で食欲低下","診察で不安が強まった","薬を拒否した","通院で体力を消耗","処置が痛かった","飲み合わせで体調が乱れた"]},
-E:{e:[2,0,1,1],g:["家の中を安全に動ける","手すりで楽に立てた","明るい部屋で気分が晴れた","快適な室温でぐっすり","ベッドが体に合い楽そう","車いすがぴったり","窓から日が差し込んだ","家族が来て安心","「家が一番」と笑顔","段差を気にせず歩けた"],b:["慣れない環境に戸惑った","手すりの位置が合わず手を打った","暑さ寒さで体調を崩した","夜に混乱した","帰宅願望が出た","機器の説明が分からず不機嫌","送迎で夕方ぐったり","新しい器具を怖がった","乾燥で喉が痛い","家具が動かされ不穏に"]}};
+R:{e:[3, 0, 0, 1],g:["足取りが軽くなったのを実感した", "「まだ歩けるぞ」と声を弾ませておられた", "膝の痛みを訴える回数が減った", "介助なしで立ち上がることができた", "トイレまで自力で歩いて行けた", "療法士に褒められて照れておられた", "手すりを離して数歩進むことができた", "姿勢がしゃんと伸びていた", "孫に見せたいと意欲を口にされた", "階段を一段上がることができた"],b:["膝が痛いと顔をしかめられた", "張り切りすぎて筋肉痛を訴えられた", "転びそうになり肝を冷やした", "「もう疲れた」と訓練を断られた", "めまいを訴えてふらつかれた", "汗をかきすぎて水分補給が必要になった", "やる気が出ず座り込まれた", "腰を痛めたと訴えられた", "訓練室の騒音に戸惑っておられた", "訓練の途中でうとうと眠ってしまわれた"]},
+N:{e:[1, 0, 1, 3],g:["完食され、お皿が空になっていた", "「うまい」とおかわりを求められた", "顔色が良くなってきたと感じた", "好物の煮物で箸が進んでいた", "体重が少し戻ってきた", "むせずに飲み込めていた", "水分を自分から飲んでくださった", "便通が整ったと話してくださった", "旬の味に季節を感じておられた", "肌のつやが戻ってきた"],b:["むせ込んで咳が止まらなくなった", "「味が薄い」と文句を言われた", "半分以上残されていた", "食欲がなく箸が止まっていた", "口に合わず頑なに拒まれた", "食べすぎて胃もたれを訴えられた", "入れ歯が合わず痛がっておられた", "飲み込みに時間がかかり心配になった", "好物を控えるよう伝えるとしょんぼりされた", "配膳に気づかれず料理が冷めてしまった"]},
+S:{e:[0, 3, 4, 0],g:["昔話で盛り上がり、笑い声が絶えなかった", "久しぶりに大きな声で笑っておられた", "若い頃の歌を口ずさんでおられた", "「また明日も来てよ」と言われた", "新しい友人ができたと話してくださった", "得意の将棋で勝って得意げだった", "家族の写真を見ながら話してくださった", "脳トレを全問正解で終えられた", "手先を動かして集中しておられた", "季節の話題に花が咲いた"],b:["話が噛み合わず寂しそうにされていた", "同じ話を何度も繰り返し混乱されていた", "周りが騒がしく疲れた様子だった", "他の利用者さんと口論になってしまった", "家族を思い出して寂しがっておられた", "負けてすっかり拗ねてしまわれた", "人混みを避けて不安そうにされていた", "話の途中で眠ってしまわれた", "「わしは邪魔者か」とつぶやかれた", "昔の記憶があいまいで戸惑っておられた"]},
+C:{e:[1, 0, 2, 2],g:["さっぱりして気持ちよさそうだった", "「極楽じゃ」と目を細めておられた", "清潔な服に着替えて背筋が伸びた", "皮膚の状態が良好だった", "夜はぐっすり眠れたと話してくださった", "失敗なく過ごすことができた", "髭も爪もきれいに整った", "見守りで安心した表情をされていた", "痛みなく移乗することができた", "自分でできる動作が増えてきた"],b:["湯冷めして鼻水が出てしまった", "「お湯が熱い」と怒られた", "恥ずかしがって介助を拒まれた", "移乗の際にバランスを崩された", "皮膚が赤くなっているのを発見した", "夜中に何度も目を覚まされた", "失禁して落ち込んでおられた", "声かけに驚いて興奮された", "着替えを嫌がり時間がかかった", "入浴後に立ちくらみを起こされた"]},
+M:{e:[0, 1, 0, 4],g:["検査の数値が安定していた", "薬の飲み忘れがなかった", "医師から「順調ですね」と言われた", "咳や痰が減ってきた", "顔色が明るくなった", "不安が和らいで落ち着いておられた", "痛みが軽くなったと話してくださった", "血圧が落ち着いてきた", "睡眠が改善したと話してくださった", "早期発見できて胸をなでおろした"],b:["薬が合わず眠気とふらつきが出た", "待ち時間が長く疲れが見えた", "注射を嫌がって泣いてしまわれた", "検査結果に要注意の項目が見つかった", "副作用で食欲が落ちてしまった", "診察で不安が強くなったようだった", "薬を頑なに拒否された", "通院で体力を消耗された", "処置が痛かったと訴えられた", "飲み合わせで体調を崩された"]},
+E:{e:[2, 0, 1, 1],g:["家の中を安全に動けるようになった", "手すりを使って楽に立ち上がれた", "明るい部屋で気分が晴れたようだった", "快適な室温でぐっすり眠れた", "ベッドが体に合い楽そうだった", "車いすがぴったりで過ごしやすそうだった", "窓から日が差し込み穏やかな表情だった", "家族が来て安心した様子だった", "「やっぱり家が一番だ」と話してくださった", "段差を気にせず歩けた"],b:["慣れない環境に戸惑っておられた", "手すりの位置が合わず手を打たれた", "暑さ寒さで体調を崩された", "夜になって混乱された", "「家に帰りたい」と訴えられた", "機器の説明が分からず不機嫌になった", "送迎で疲れて夕方ぐったりされた", "新しい器具を怖がって使おうとされなかった", "乾燥で喉を痛められた", "家具の配置が変わり落ち着かない様子だった"]}};
+const RG=["喜んでいる様子で、こちらも嬉しくなった","「ありがとう」と笑顔で言われた","楽しそうな表情で、笑い声も聞こえた","満足そうに「いいねえ」とうなずかれた","穏やかな顔つきで、終始ご機嫌だった","「また頼むよ」と声をかけてもらえた","目を細めて嬉しそうにされていた","手を合わせて感謝を伝えてくださった"],
+RB=["不満そうな表情で、こちらを見ようとされなかった","頑なに拒否され、対応に苦慮した","「もういい」と顔をそむけられた","不機嫌になり、口数が減ってしまった","困った顔で首を振られた","声をかけても反応が薄く、戸惑った","眉をひそめて不快そうにされていた","「放っておいてくれ」と言われてしまった"],
+rx=g=>Math.random()<.65?"。"+pick(g?RG:RB):"";
 const IT=("歩行訓練:R:a,機能訓練:R:a,筋力トレ:R:a,バランス訓練:R:a,関節可動域訓練:R:a,嚥下体操:R:h,口腔体操:R:c,福祉用具選定訓練:R:a,階段昇降訓練:R:a,ラジオ体操:R:m,"+
 "栄養管理:N:h,食事介助:N:h,水分補給:N:h,おやつ:N:m,経口維持支援:N:h,栄養補助食品:N:h,きざみ食調整:N:h,配食サービス:N:h,減塩食:N:h,口腔ケア:N:h,"+
 "談笑:S:m,回想法:S:c,音楽療法:S:m,園芸療法:S:m,折り紙:S:c,散歩:S:a,カラオケ:S:m,脳トレドリル:S:c,ペット療法:S:m,囲碁将棋:S:c,季節行事:S:m,"+
@@ -38,14 +41,14 @@ const IT=("歩行訓練:R:a,機能訓練:R:a,筋力トレ:R:a,バランス訓練
 const EV={"起き上がり介助": {"g": ["ゆっくり起き上がれて気分爽快", "自分で肘をついて起きられた", "朝からしゃんとした表情", "声かけで協力動作ができた", "めまいなく起床できた"], "b": ["急に起こされてふらついた", "腰が痛いと顔をしかめた", "起き上がりを嫌がり拒否", "起きた拍子に血圧が下がった", "介助の手が合わず不安そう"]}, "座位保持訓練": {"g": ["三十分座っていられた", "背筋を伸ばして食事できた", "姿勢が安定し視線が上がった", "座って窓の景色を楽しんだ", "体幹がしっかりしてきた"], "b": ["途中で傾いて疲れた", "座位が続かず横になりたがった", "お尻が痛いと訴えた", "バランスを崩して慌てた", "長く座りすぎてぐったり"]}, "立ち上がり訓練": {"g": ["手すりなしで立てた", "一回で立ち上がれて自信がついた", "足に力が入るようになった", "「まだいける」と回数を増やした", "立った姿勢がまっすぐ"], "b": ["立ち上がりでふらついた", "膝が震えて座り込んだ", "回数が多くて疲れ切った", "怖がって足がすくんだ", "立ちくらみを起こした"]}, "転倒予防教室": {"g": ["仲間と声を掛け合い楽しく参加", "つまずかない歩き方を覚えた", "足上げが高くなった", "「教室が楽しみ」と話した", "重心移動がうまくなった"], "b": ["動きについていけず落ち込んだ", "張り切って足をつりかけた", "人数が多く気疲れした", "途中でトイレに行きたくなった", "説明が難しく混乱した"]}, "訪問リハビリ": {"g": ["自宅の動線に合わせた練習ができた", "療法士と冗談を言い合った", "自宅で歩ける距離が伸びた", "家族に練習方法を教えてもらえた", "「家で続ける」と意欲が出た"], "b": ["自主練習をさぼってしまった", "訪問時間に眠くて参加できず", "療法士の交代で戸惑った", "メニューが難しく投げ出した", "練習後に痛みが残った"]}, "歩行器調整": {"g": ["高さが合い歩きやすくなった", "ブレーキ付きで安心して進めた", "外まで歩行器で出られた", "姿勢が前かがみにならなくなった", "「これは楽だ」と笑顔"], "b": ["高さが合わず肩がこった", "段差で引っかかりヒヤリ", "重くて扱いに苦戦した", "使うのを恥ずかしがった", "ブレーキの効きが甘く慌てた"]}, "おむつ交換": {"g": ["さっぱりして表情が和らいだ", "皮膚トラブルなく過ごせた", "夜までぐっすり眠れた", "声かけで気持ちよく応じた", "漏れなく安心して過ごせた"], "b": ["交換が遅れてかぶれた", "恥ずかしがって顔をそむけた", "寝ているところを起こされ不機嫌", "サイズが合わず漏れてしまった", "冷たい手に驚き声を上げた"]}, "トイレ誘導": {"g": ["間に合って失敗なし", "自分でトイレに行けて自信がついた", "時間通りの誘導で安心", "夜間もスムーズに排泄できた", "「ありがとう」と声をかけた"], "b": ["誘導が間に合わず失敗した", "「まだ行かん」と拒否した", "トイレで長く座り込んだ", "夜中の誘導で目が冴えてしまった", "急かされて機嫌を損ねた"]}, "足浴・手浴": {"g": ["「ああ、極楽」と目を細めた", "足がぽかぽか温まり熟睡", "手がほぐれて動かしやすくなった", "むくみが軽くなった", "ゆったり昔話をはじめた"], "b": ["お湯が熱くて驚いた", "湯上がりに足元が冷えた", "乾燥でかゆみが出た", "姿勢がつらく途中で中断", "足を見られるのを嫌がった"]}, "マッサージ": {"g": ["肩の力が抜けて眠そう", "血行がよくなり顔色が明るい", "「気持ちええ」と笑った", "痛みが和らぎ表情が柔らかい", "手足のこわばりがほぐれた"], "b": ["力が強く「痛い」と叫んだ", "触れられるのを嫌がった", "揉み返しで翌日だるい", "皮膚が赤くなってしまった", "くすぐったくて落ち着かない"]}, "義歯管理": {"g": ["入れ歯がぴったり合った", "噛める食材が増えた", "清潔になり口臭が減った", "口元に自信がもどり笑顔", "しっかり噛めて食が進んだ"], "b": ["入れ歯が当たって痛がった", "洗浄中に落として割れかけた", "入れ歯を外すのを嫌がった", "合わず食事が進まない", "装着を忘れて食べにくそう"]}, "とろみ調整": {"g": ["むせずにお茶を飲めた", "ちょうどよい固さで飲み込めた", "水分摂取量が増えた", "むせ込みが減って安心", "とろみが好みで完飲した"], "b": ["とろみが強すぎて飲まない", "「ドロドロで飲めん」と拒否", "とろみが足りずむせた", "混ぜムラでだまができた", "味が変わり食欲が落ちた"]}, "見当識訓練": {"g": ["今日の日付を言い当てた", "季節の話題で時間感覚が戻った", "カレンダーを自分でめくった", "「今日は火曜じゃな」と自信満々", "ここがどこか理解して落ち着いた"], "b": ["日付を間違えて落ち込んだ", "問い詰められている気分で不機嫌", "混乱して場所が分からなくなった", "訓練を嫌がり黙り込んだ", "間違いを指摘され拗ねた"]}, "傾聴": {"g": ["胸の内をゆっくり話せた", "話し終えて表情が晴れた", "「聞いてくれて嬉しい」と涙ぐんだ", "昔の自慢話を気持ちよく披露", "笑顔で「また聞いてくれ」と言った"], "b": ["話が長くなり疲れてしまった", "つらい記憶を思い出し落ち込んだ", "話が堂々巡りで混乱した", "聞き手が急ぎ寂しそう", "途中で眠ってしまった"]}, "塗り絵・書道": {"g": ["集中して色を塗り込んだ", "達筆な一文字に皆が感嘆", "作品を飾って満足そう", "手先がよく動いた", "「孫に送ろう」と意欲が出た"], "b": ["手が震えて思うように書けない", "色が選べず手が止まった", "出来栄えに落ち込んだ", "姿勢がつらくなり中断", "墨が服について機嫌を損ねた"]}, "外出支援": {"g": ["近所の商店街で買い物を楽しんだ", "外の空気で気分が晴れた", "久しぶりに桜を見て感激", "お気に入りの店で好物を買えた", "「また行きたい」と笑顔"], "b": ["人混みで疲れ切ってしまった", "段差でつまずきかけた", "帰りたがり不穏になった", "日差しが強く気分が悪くなった", "道に迷い不安げな様子"]}, "排便コントロール": {"g": ["すっきり出てお腹が楽に", "食物繊維で便通が整った", "規則正しい排便が続いた", "お腹の張りが解消した", "食欲が戻り顔色もよくなった"], "b": ["数日出ず苦しそう", "下剤が効きすぎ何度もトイレへ", "いきんで血圧が上がった", "便秘でお腹が張って不機嫌", "排便を恥ずかしがり我慢した"]}, "創傷処置": {"g": ["傷口がきれいに治ってきた", "処置が上手く痛みなく済んだ", "赤みがひいて安心", "新しい皮膚ができてきた", "「もう痛くない」と笑顔"], "b": ["消毒がしみて顔をしかめた", "ガーゼがはがれて再処置", "傷口が少し化膿ぎみ", "処置を怖がり手を引っ込めた", "治りが遅く不安そう"]}, "在宅酸素管理": {"g": ["息切れが楽になった", "酸素の流量が合い顔色が良い", "チューブ管理がうまくいき安心", "夜間の血中酸素が安定", "動いても息が上がりにくい"], "b": ["チューブに足を引っかけかけた", "酸素の音で眠れなかった", "鼻が乾燥して痛がった", "機器の警報音に動揺した", "チューブを嫌がり外してしまった"]}, "睡眠環境調整": {"g": ["朝までぐっすり眠れた", "暗さと静けさで寝付きが良い", "寝具が合い寝返りが楽に", "昼夜のリズムが整ってきた", "寝起きがすっきり爽快"], "b": ["物音で何度も目が覚めた", "部屋が暑くて寝苦しそう", "暗すぎて不安になった", "寝具の変更に戸惑った", "昼寝が長く夜眠れなかった"]}};
 const ILL=["風邪","脱水症","肺炎","誤嚥性肺炎","尿路感染症","骨折","褥瘡","心不全","うつ状態","帯状疱疹"],SEV=["肺炎","誤嚥性肺炎","心不全"];
 let S,cur=[],fr=0;
-function init(){$("go").style.display="none";$("go").classList.remove("fade");$("bio").style.display="none";S={mo:0,a:cl(rnd(45,78)),c:cl(rnd(40,80)),m:60,h:72,ill:null,del:0,cd:[],hist:[],qh:[],cc:{R:0,N:0,S:0,C:0,M:0,E:0},gd:0,bdn:0,ms:0,hs:0,f:rnd(40,80),q:0,pt:0,ic:{},ie:{},ang:0,hos:0,pend:0,hw:0,hk:0,vis:0,kc:0,hm:0,rec:0,ra:0,rf:0,over:false,log:["70歳のおじいさんが要介護認定を受けました。さあ、毎月どの支援をしますか？"]};initCD();turn()}
+function init(){$("go").style.display="none";$("go").classList.remove("fade");$("bio").style.display="none";S={mo:0,a:cl(rnd(45,93)),c:cl(rnd(40,96)),m:rnd(40,72),h:rnd(55,86),ill:null,del:0,cd:[],hist:[],qh:[],cc:{R:0,N:0,S:0,C:0,M:0,E:0},gd:0,bdn:0,ms:0,hs:0,f:rnd(40,96),q:0,pt:0,ic:{},ie:{},ang:0,hos:0,pend:0,hw:0,hk:0,vis:0,kc:0,hm:0,rec:0,ra:0,rf:0,over:false,log:["70歳のおじいさんが要介護認定を受けました。さあ、毎月どの支援をしますか？"]};initCD();turn()}
 const lv=()=>S.lvl||calcLv(),calcLv=()=>{const s=S.a*.6+S.c*.4;return s>80?"要支援1":s>70?"要支援2":s>60?"要介護1":s>50?"要介護2":s>40?"要介護3":s>28?"要介護4":"要介護5"};
 const ag=()=>70+S.mo/12;
 function turn(){const p=[...IT].sort(()=>Math.random()-.5).slice(0,3);cur=p;ui()}
 function ui(){const m=S.ang?"いかり":S.m>66?"ごきげん":S.m>33?"ふつう":"しょんぼり";
 $("hl").innerHTML=`${Math.floor(ag())}歳<br>経過${Math.floor(S.mo/12)}年${S.mo%12}か月<br>${lv()}`;
 $("hr").innerHTML=`機嫌:${m}<br>病気:${[...new Set([...S.cd,S.ill,S.del?"せん妄":0,S.hos>0?"入院中":0].filter(Boolean))].join("、")||"なし"}`;
-$("log").innerHTML=S.log.slice(-300).map(t=>"・"+t).join("<br>");$("log").scrollTop=$("log").scrollHeight;
+$("log").innerHTML=S.log.slice(-300).join("<br>");$("log").scrollTop=$("log").scrollHeight;
 $("ch").innerHTML=S.over?"":(S.hos>0||S.pend)?'<button onclick="nextM()">翌月へ</button>':cur.map((it,i)=>{const n=S.ic[it[0]]||0,e=S.ie[it[0]]||0;return `<button onclick="go(${i})">${it[0]}</button>`}).join("");draw()}
 /* ===== 状況に合う/合わない支援の判定（エビデンス強度で倍率を段階化）=====
  A=高確実性(複数RCT/Cochrane統合) ×1.3 / B=中確実性 ×1.2 / C=低確実性・観察研究・臨床指針 ×1.1
@@ -103,9 +106,9 @@ const RU=[
 function suit(it){const n=it[0];let r=null;for(const u of RU){if(!u[1]())continue;const v=u[2].includes(n)?1:u[3].includes(n)?-1:0;if(v&&(!r||GR[u[4]]>r.g))r={v:v,g:GR[u[4]],w:u[0]}}return r}
 function go(i){if(S.over)return;S.vis=0;const it=cur[i],k=CAT[it[1]],fi="acmh".indexOf(it[2]);
 const good=Math.random()<(S.h<35?.55:.75)-(S.m<25?.1:0)-(S.c<40?.08:0);let t;const b0=S.a+S.c+S.m+S.h,b4={a:S.a,c:S.c,m:S.m,h:S.h},sm=suit(it);
-if(good){const f=rnd(.8,1.5)*(.6+S.f*.008),d=[...k.e];S.f+=({R:2.5,N:1.5,S:.5,C:.3,M:.5,E:.5})[it[1]];d[fi]+=2;S.a+=d[0]*f*.8;S.c+=d[1]*f*.8;S.m+=d[2]*f+3;S.h+=d[3]*f;t="◎"+it[0]+"："+pick((EV[it[0]]||k).g);
+if(good){const f=rnd(.8,1.5)*(.6+S.f*.008),d=[...k.e];S.f+=({R:2.5,N:1.5,S:.5,C:.3,M:.5,E:.5})[it[1]];d[fi]+=2;S.a+=d[0]*f*.8;S.c+=d[1]*f*.8;S.m+=d[2]*f+3;S.h+=d[3]*f;t="◎"+it[0]+"："+pick((EV[it[0]]||k).g)+rx(1);
 if(S.ill&&(it[1]=="M"||Math.random()<.2)&&Math.random()<.6){t+="（"+S.ill+"が快方に！）";S.ill=null}}
-else{const L=1.4-S.f*.008;S.m-=rnd(4,10)*L;S.h-=rnd(0,4)*L;S.a-=rnd(0,3)*L;S.f-=it[1]=="R"?4:2;t="△"+it[0]+"："+pick((EV[it[0]]||k).b);
+else{const L=1.4-S.f*.008;S.m-=rnd(4,10)*L;S.h-=rnd(0,4)*L;S.a-=rnd(0,3)*L;S.f-=it[1]=="R"?4:2;t="△"+it[0]+"："+pick((EV[it[0]]||k).b)+rx(0);
 if(!S.ill&&Math.random()<.22){S.ill=it[1]=="N"?pick(["誤嚥性肺炎","脱水症"]):it[1]=="R"?"骨折":it[1]=="C"?"褥瘡":pick(ILL);t+="（"+S.ill+"を発症…）"}}
 if(sm){const K=sm.v>0?"fw":"mw";S[K]=S[K]||{};S[K][sm.w]=(S[K][sm.w]||0)+1;sm.v>0?S.fit=(S.fit||0)+1:S.mis=(S.mis||0)+1}if(sm&&((good&&sm.v>0)||(!good&&sm.v<0))){for(const q of["a","c","m","h"])S[q]+=(S[q]-b4[q])*sm.g;S.x25=(S.x25||0)+1}if(S.ang){for(const q of["a","c","m","h"])S[q]=b4[q]+(S[q]-b4[q])*.5;S.m-=4;t+="（怒っていて効果は半減…）"}S.pt+=S.a+S.c+S.m+S.h-b0;S.ic[it[0]]=(S.ic[it[0]]||0)+1;S.ie[it[0]]=(S.ie[it[0]]||0)+(S.a+S.c+S.m+S.h-b0);S.log.push(t);S.mo++;addCost();S.cc[it[1]]++;good?S.gd++:S.bdn++;
 monthly(it);angerTick();visitTick();admitTick();
@@ -137,8 +140,17 @@ else if(st!=7){R(10,44,76,3);R(10,47,3,5);R(83,47,3,5);R(8,34,3,18);R(12,38,16,3
 else if(fr%2){R(30,22,3,1);R(32,23,1,1);R(30,24,3,1);R(35,19,3,1);R(37,20,1,1);R(35,21,3,1)}}
 if(S.vis&&!S.over&&st!=7)family();if(st==6){R(0,0,96,64,W);R(40,10,16,30);R(36,16,24,4);R(30,40,36,2);R(36,46,24,1);R(30,50,36,1)}}
 /* 参考(概算): 簡易生命表(70歳男の年死亡率≈1.5%, 90歳≈12%)、国民生活基礎調査(介護原因:認知症・脳卒中・骨折転倒)、転倒は高齢者の年約30%・運動で約23%減(Cochrane2019)、臥床で筋力低下(Kortebein2007)、せん妄は多要素介入でOR≈0.6(Inouye1999)、認知症はMMSE年2〜3点低下 */
-const CDS=[["高血圧",.6,0],["糖尿病",.25,0],["心不全",.1,3],["脳梗塞後遺症",.15,12],["変形性膝関節症",.25,6],["骨粗鬆症",.15,0],["COPD",.08,4],["パーキンソン病",.05,8],["うつ状態",.1,0]],DEL=["見守り","認知症ケア","照明調整","室温管理","水分補給","夜間巡視","回想法","ベッド調整"];
-function initCD(){CDS.forEach(d=>{if(Math.random()<d[1]){S.cd.push(d[0]);S.a-=d[2];S.h-=d[2]*.8+3}});if(S.cd.includes("脳梗塞後遺症"))S.c-=6;if(S.cd.includes("うつ状態"))S.m-=15;S.a=cl(S.a);S.h=cl(S.h);S.c=cl(S.c);S.m=cl(S.m);S.lvl=calcLv();S.hist.push(S.a);S.qh.push(qol());S.N={a:S.a,c:S.c,m:S.m,h:S.h,ill:0,f:S.f*.6,cd:S.cd.slice()};S.nh=[S.a];S.nq=[qol()];}
+/* 基礎疾患: 令和4年国民生活基礎調査 第10表 男・65歳以上の通院者率(人口千対)を確率に使用。
+ 高血圧症324.4 糖尿病155.9 脂質異常症97.6 脳卒中35.8 狭心症・心筋梗塞61.4+その他循環器56.9(→心疾患) 関節症28.9 骨粗しょう症8.1 COPD7.6 パーキンソン病6.7 うつ病等9.3 腎臓病33.9 悪性新生物26.0 認知症17.0
+ さらに「要介護認定の主な原因」(同第13表・総数)で1つの主病を割当: 認知症16.6 脳血管疾患16.1 骨折・転倒13.9 高齢による衰弱13.2 関節疾患10.2 心疾患5.1 パーキンソン病3.5 糖尿病2.9 悪性新生物2.7 呼吸器2.0 その他13.8 */
+const CDS=[["高血圧",.324,0],["糖尿病",.156,0],["脂質異常症",.098,0],["心不全",.118,3],["脳梗塞後遺症",.036,12],["変形性膝関節症",.029,6],["骨粗鬆症",.008,8],["COPD",.0076,4],["パーキンソン病",.0067,8],["うつ状態",.0093,0],["腎臓病",.034,2],["がん",.026,5],["認知症",.017,0]],
+PC=[["認知症",16.6],["脳梗塞後遺症",16.1],["骨粗鬆症",13.9],["衰弱",13.2],["変形性膝関節症",10.2],["心不全",5.1],["パーキンソン病",3.5],["糖尿病",2.9],["がん",2.7],["COPD",2.0],["その他",13.8]],PEN={"脳梗塞後遺症":12,"骨粗鬆症":8,"変形性膝関節症":6,"心不全":3,"パーキンソン病":8,"糖尿病":2,"がん":5,"COPD":4},
+DEL=["見守り","認知症ケア","照明調整","室温管理","水分補給","夜間巡視","回想法","ベッド調整"];
+function initBase(){let q=Math.random()*100,pc="その他";for(const v of PC){if((q-=v[1])<0){pc=v[0];break}}
+const add=(n,p)=>{if(!S.cd.includes(n))S.cd.push(n);S.a-=p;S.h-=p*.8+3;if(n=="認知症"&&S.c>55)S.c=rnd(30,55)};
+if(pc=="認知症"){add("認知症",0);S.c=rnd(28,52)}else if(pc=="衰弱"){S.a-=10;S.f-=12;S.h-=4}else if(pc!="その他")add(pc,PEN[pc]||0);
+CDS.forEach(d=>{if(!S.cd.includes(d[0])&&Math.random()<d[1])add(d[0],d[2])})}
+function initCD(){initBase();if(S.cd.includes("脳梗塞後遺症"))S.c-=6;if(S.cd.includes("うつ状態"))S.m-=15;S.a=cl(S.a);S.h=cl(S.h);S.c=cl(S.c);S.m=cl(S.m);S.lvl=calcLv();S.hist.push(S.a);S.qh.push(qol());S.N={a:S.a,c:S.c,m:S.m,h:S.h,ill:0,f:S.f*.6,cd:S.cd.slice()};S.nh=[S.a];S.nq=[qol()];}
 const dg=()=>{const c=S.c;return c>75?"自立":c>65?"Ⅰ":c>55?"Ⅱa":c>45?"Ⅱb":c>35?"Ⅲa":c>25?"Ⅲb":c>15?"Ⅳ":"M"},bd=()=>{const a=S.a;return a>80?"J1":a>70?"J2":a>58?"A1":a>46?"A2":a>32?"B1":a>20?"B2":a>10?"C1":"C2"};
 /* 退院後の廃用症候群の回復: 入院関連機能低下は退院後1か月目の回復が最も大きく3〜6か月で緩やかになる
  (Gill 2008 JAGS, Boyd 2008 JAGS, BMC Geriatr 2020: 6か月で約57〜70%が入院前ADLに回復)。
@@ -164,11 +176,14 @@ else if(Math.random()<(.008+(S.c<60?.03:0)+(S.ill?.07:0)+(has("心不全")?.01:0
 const QX=[[70,.01724],[75,.02839],[80,.04773],[85,.08414],[90,.15182],[95,.25176],[100,.40062],[105,.60],[110,.78]];let MK=0.5;
 function mortM(o=S){const a=Math.min(110,Math.max(70,ag()));let i=0;while(i<7&&a>=QX[i+1][0])i++;const q0=QX[i][1],q1=QX[i+1][1],q=q0*Math.pow(q1/q0,(a-QX[i][0])/(QX[i+1][0]-QX[i][0])),s=o.a*.6+o.c*.4,f=s>80?1.1:s>70?1.3:s>60?1.6:s>50?1.9:s>40?2.3:s>28?2.8:3.5;return 1-Math.pow(1-Math.min(.95,q*f*MK*(1.3-o.h/160)*(1.15-o.f*.003)*(1+.08*o.cd.length)),1/12)}
 /* 年齢階級別の死因割合(男・人口動態統計を参考にした概算%) */
-const DN=["悪性新生物（がん）","心疾患","脳血管疾患","肺炎","誤嚥性肺炎","老衰","不慮の事故","COPD"],DT={70:[37,14,7,3,2,1,3,1.5],75:[33,15,7.5,4,3,2.5,3,1.8],80:[27,15.5,8,5,4,5,3,2],85:[21,16,8.5,5.5,5,9,3,2],90:[14,16,8,6,6,18,2.5,1.5],95:[8,14,6.5,6,6,33,2,1]},
+const DN=["悪性新生物（がん）","心疾患","脳血管疾患","肺炎","誤嚥性肺炎","老衰","不慮の事故","COPD","敗血症","腎不全","認知症","糖尿病"],DT={70:[37,14,7,3,2,1,3,1.5,.4,1.5,.8,1.3],75:[33,15,7.5,4,3,2.5,3,1.8,.5,1.8,1.5,1.4],80:[27,15.5,8,5,4,5,3,2,.7,2.2,2.5,1.2],85:[21,16,8.5,5.5,5,9,3,2,1,2.5,3.5,1],90:[14,16,8,6,6,18,2.5,1.5,1.2,2.5,4.5,.8],95:[8,14,6.5,6,6,33,2,1,1.2,2.2,5,.6]},
 bk=()=>Math.min(95,Math.max(70,Math.floor(ag()/5)*5)),row=()=>{const r=DT[bk()];return[...r,100-r.reduce((s,v)=>s+v,0)]},
 bl=()=>bk()>=95?"95歳以上":bk()+"〜"+(bk()+4)+"歳",
-pct=c=>{const m={"骨折":"不慮の事故","心不全":"心疾患"},n=DN.includes(c)?c:m[c],r=row();return n?r[DN.indexOf(n)]:r[8]};
-function dc(){const h=n=>S.cd.includes(n),r=row(),w=DN.map((n,i)=>[n,r[i]*(n=="心疾患"&&h("心不全")?2:n=="脳血管疾患"&&h("脳梗塞後遺症")?2:n=="COPD"&&h("COPD")?5:n=="誤嚥性肺炎"&&S.a<46?1.5:1)]);w.push(["その他",r[8]]);let t=Math.random()*w.reduce((s,v)=>s+v[1],0);for(const v of w)if((t-=v[1])<0)return v[0];return"老衰"}
+pct=c=>{const m={"骨折":"不慮の事故","心不全":"心疾患"},n=DN.includes(c)?c:m[c],r=row();return n?r[DN.indexOf(n)]:r[DN.length]};
+function dc(){const h=n=>S.cd.includes(n),r=row(),m={"心疾患":h("心不全")?2:1,"脳血管疾患":h("脳梗塞後遺症")?2:1,"COPD":h("COPD")?5:1,"誤嚥性肺炎":S.a<46?1.5:1,"悪性新生物（がん）":h("がん")?4:1,"腎不全":h("腎臓病")?3:1,"認知症":h("認知症")?4:1,"糖尿病":h("糖尿病")?3:1},w=DN.map((n,i)=>[n,r[i]*(m[n]||1)]);w.push(["その他",r[DN.length]]);let t=Math.random()*w.reduce((a,v)=>a+v[1],0);for(const v of w)if((t-=v[1])<0)return v[0];return"老衰"}
+/* 死因: 肺炎・誤嚥性肺炎・心不全・不慮の事故(骨折)はそのまま。褥瘡・尿路感染症は敗血症(0.7%)へ、その他は年齢別の死因割合から抽選。
+ 令和4年人口動態統計: 皮膚及び皮下組織の疾患(褥瘡を含む)での死亡は全体の0.2%(3,484人)に過ぎないため、褥瘡を直接死因にしない */
+function causeOf(){const i=S.ill;if(i=="肺炎"||i=="誤嚥性肺炎"||i=="心不全")return i;if(i=="骨折")return"不慮の事故";if((i=="褥瘡"||i=="尿路感染症")&&Math.random()<.5)return"敗血症";return dc()}
 function dcOld(){const y=ag()-70,h=n=>S.cd.includes(n),w=[["悪性新生物（がん）",24.6],["心疾患",14.8+(h("心不全")?12:0)],["老衰",11.4+y*1.2],["脳血管疾患",6.9+(h("脳梗塞後遺症")?10:0)],["肺炎",4.7],["誤嚥性肺炎",3.5+(S.a<46?4:0)],["不慮の事故",2.7],["COPD",h("COPD")?10:1.2],["その他",18]];let r=Math.random()*w.reduce((s,v)=>s+v[1],0);for(const v of w)if((r-=v[1])<0)return v[0];return"老衰"}
 /* 称号=E(ケアで効果が出た分野 6+なし)×A(グラフ形状10)×B(よく選んだケア分野5)×C(平均の機嫌・健康 4)。
  Eは分野別の効果合計(S.ie)が最も大きい分野が一定以上プラスなら付き、なければ「適した支援を選べた割合」が高い場合に付く */
@@ -182,7 +197,7 @@ const qa=q.reduce((a,b)=>a+b,0)/n,gr=S.gd/Math.max(1,S.gd+S.bdn),
 A=[["奇跡の",rec>=.26*(n-1)],["不屈の",h[0]-mn>=20&&h[n-1]-mn>=5],["光さす",q[n-1]-q[0]>=8],["実りの",y>=14],["花ひらく",qa>=72],["彩り豊かな",gr>=.74],["揺るぎない",h[0]-h[n-1]<=12&&n>12],["粘り強い",y>=8],["凪の",qa>=48],["穏やかな",1]].find(v=>v[1])[0],
 c=S.cc,b=[["歩み",c.R],["食卓",c.N],["語らい",c.S],["ぬくもり",(c.C+c.M)/2],["住まい",c.E]].sort((a,b)=>b[1]-a[1])[0][0],
 mo=S.ms/(n-1||1)>=55,he=S.hs/(n-1||1)>=50;
-return effPhrase()+A+b+(mo?he?"を楽しむ陽気な翁":"を味わう穏やかな翁":he?"を貫いた頑張り屋の翁":"に寄り添った静かな翁")}
+const e=effPhrase(),cs=(mo?he?"を楽しむ陽気な翁":"を味わう穏やかな翁":he?"を貫いた頑張り屋の翁":"に寄り添った静かな翁"),full=e+A+b+cs,cand=[e.length,(e+A).length,(e+A+b).length+1].filter(p=>p>0&&p<full.length),p=cand.reduce((x,y)=>Math.abs(y-15)<Math.abs(x-15)?y:x);return full.slice(0,p)+"<br>"+full.slice(p)}
 const qol=()=>cl(S.m*.5+S.a*.25+S.c*.25-(S.ill?15:0));
 /* 「何も支援しなかった場合」の裏シミュレーション: 低下は支援ありより大きめ・ランダム */
 function shadow(){const N=S.N,y=ag()-70;if(N.dead)return;
@@ -197,7 +212,7 @@ const legend=()=>`<div style="font-size:9px;line-height:1.6;margin:2px 0;text-al
 const ptBlock=()=>{const p=supScore(),rk=p>=190?"SS":p>=135?"S":p>=90?"A":p>=45?"B":p>=0?"C":p>=-35?"D":p>=-55?"E":p>=-75?"F":"G",
 mx=Math.max(1,...Object.values(S.ie).map(Math.abs)),
 l=Object.entries(S.ic).sort((a,b)=>b[1]-a[1]).map(v=>{const e=S.ie[v[0]]||0,w=Math.abs(e)/mx*50;return `<div style="display:flex;align-items:center;margin:2px 0"><span style="width:44%;white-space:nowrap;overflow:hidden">${v[0]}</span><span style="width:14%">${v[1]}回</span><span style="position:relative;flex:1;height:7px;border:1px solid #111"><span style="position:absolute;top:0;bottom:0;left:${e>=0?50:50-w}%;width:${w}%;background:#111"></span><span style="position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid #111"></span></span></div>`}).join("");
-return `<div style="font-size:11px;width:80%;margin:8px 0;border:2px solid #111;padding:6px 8px;line-height:1.6"><div>支援者ランク <b style="font-size:18px">${rk}</b></div><div style="font-size:10px;text-align:left;margin-top:4px;border-top:1px dotted #111;padding-top:4px"><div style="display:flex;font-size:8px;opacity:.7"><span style="width:58%"></span><span style="flex:1;display:flex;justify-content:space-between"><span>－</span><span>0</span><span>＋</span></span></div>${l}</div></div>`};
+return `<div style="font-size:11px;width:80%;margin:8px 0;border:2px solid #111;padding:6px 8px;line-height:1.6"><div style="display:flex;justify-content:space-between;align-items:center"><div>支援者ランク <b style="font-size:18px">${rk}</b></div>${HX.n>=2?'<button onclick="showExp()" style="width:auto;display:inline-block;margin:0;padding:3px 14px;font-size:11px;border-radius:10px">経験</button>':""}</div><div style="font-size:10px;text-align:left;margin-top:4px;border-top:1px dotted #111;padding-top:4px"><div style="display:flex;font-size:8px;opacity:.7"><span style="width:58%"></span><span style="flex:1;display:flex;justify-content:space-between"><span>－</span><span>0</span><span>＋</span></span></div>${l}</div></div>`};
 function adlChart(k){const h=k?S.qh:S.hist,n=h.length,x1=Math.max(5,(n-1)/12),X=i=>20+i/12/x1*170,Y=v=>78-v*.6;let g="";
 [0,50,100].forEach(v=>g+=`<line x1="20" x2="190" y1="${Y(v)}" y2="${Y(v)}" stroke="#111" stroke-dasharray="1 2" stroke-width=".4"/><text x="17" y="${Y(v)+2}" font-size="6" text-anchor="end">${v}</text>`);
 const st=Math.max(1,Math.ceil(x1/6));for(let a=0;a<=x1;a+=st)g+=`<text x="${20+a/x1*170}" y="87" font-size="6" text-anchor="middle">${70+a}歳</text>`;
@@ -212,11 +227,13 @@ R(mx+7,my+3,1,1);R(mx+9,my+3,1,1);R(mx+11,my+3,1,1);R(mx+13,my+3,1,1);
 if(bl){R(mx+6,my+7,2,1);R(mx+12,my+7,2,1)}else{R(mx+6,my+7,1,1);R(mx+13,my+7,1,1)}
 R(mx+5,my+5,1,1);R(mx+7,my+5,1,1);R(mx+12,my+5,1,1);R(mx+14,my+5,1,1);R(mx+10,my+9,1,2);R(mx+7,my+12,6,1);R(mx+6,my+11,1,1);R(mx+13,my+11,1,1);R(mx+4,my+10,1,1);R(mx+15,my+10,1,1)}
 function dotText(id,t,sz){const c=$(id).getContext("2d"),w=$(id).width,h=$(id).height;c.clearRect(0,0,w,h);c.fillStyle="#000";c.font="bold "+sz+"px sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText(t,w/2,h/2+1);const d=c.getImageData(0,0,w,h);for(let i=0;i<d.data.length;i+=4)d.data[i+3]=d.data[i+3]>110?255:0;c.putImageData(d,0,0)}
-function die(v){S.over=true;const cc0=S.ill||dc(),cause=cc0=="その他"?"":cc0+"のため、";const sc=Math.round(S.mo*5+S.q*.6);
+/* 何もしなかった場合(裏シミュレーション)の寿命との差(年)。支援なし側が未死亡なら死亡まで先送りして算出 */
+function ageDiff(){let sh;if(S.N.dead)sh=S.nh.length-1;else{const sv={N:{...S.N},nh:S.nh,nq:S.nq,mo:S.mo};S.nh=[];S.nq=[];let k=0;while(!S.N.dead&&k<1500){S.mo++;shadow();k++}sh=sv.nh.length-1+S.nh.length;S.N=sv.N;S.nh=sv.nh;S.nq=sv.nq;S.mo=sv.mo}return(S.mo-sh)/12}
+function die(v){S.over=true;const cc0=causeOf(),cause=cc0=="その他"?"":cc0+"のため、";S.dAge=ageDiff();const sc=Math.round(S.mo*5*Math.max(1,S.dAge)+S.q*.6);
 const rk=title();
 S.log.push(`おじいさんは${cause}${Math.floor(ag())}歳で旅立ちました。`);
-$("log").innerHTML=S.log.slice(-300).map(t=>"・"+t).join("<br>")+"<div style=\"text-align:center;font-size:16px;margin-top:6px\">ありがとう。</div>";$("log").scrollTop=$("log").scrollHeight;
-S.cause=cc0;S.sc=sc;S.rk=rk;$("ch").innerHTML="";showGO();$("hl").innerHTML=Math.floor(ag())+"歳<br>経過"+Math.floor(S.mo/12)+"年"+S.mo%12+"か月<br>"+lv();$("hr").innerHTML="機嫌:－<br>病気:－";S.st=6;draw();}
+$("log").innerHTML=S.log.slice(-300).join("<br>")+"<div style=\"text-align:center;font-size:16px;margin-top:6px\">ありがとう。</div>";$("log").scrollTop=$("log").scrollHeight;
+S.cause=cc0;S.sc=sc;S.rk=rk;recHX();$("ch").innerHTML="";showGO();$("hl").innerHTML=Math.floor(ag())+"歳<br>経過"+Math.floor(S.mo/12)+"年"+S.mo%12+"か月<br>"+lv();$("hr").innerHTML="機嫌:－<br>病気:－";S.st=6;draw();}
 /* 死亡フラグ: 約半数は0〜12か月の入院で延命(0か月=入院せず翌月死亡)。入院中は毎月2〜7%で早期退院、期間が尽きると再び死亡フラグ判定 */
 function flag(){const D=Math.random()<.5?0:Math.floor(rnd(1,13));
 if(D>0){S.hos=D;S.hk=1;S.log.push("容体が急変し、入院することに…");return 1}
@@ -284,11 +301,36 @@ if(Math.random()<p){S.hos=stayM();S.hk=0;S.rb={a:S.a,f:S.f};S.hw=0;S.log.push("�
 const LIM={"要支援1":10064,"要支援2":21062,"要介護1":33530,"要介護2":39410,"要介護3":54096,"要介護4":61876,"要介護5":72434},HOSP_MONTH=100000;
 function addCost(){S.kc+=(LIM[lv()]||0)}
 const costTotal=()=>S.kc+S.hm*HOSP_MONTH;
+/* 「経験」: 過去のプレイ(ブラウザ保存)を累計し、支援の成功率・ランク・選択の傾向から職種タイプと得意/不得意を表示 */
+let HX={n:0,gd:0,bdn:0,fit:0,mis:0,cc:{R:0,N:0,S:0,C:0,M:0,E:0},ie:{},ic:{},rk:[],fw:{},mw:{}};
+try{const t=localStorage.getItem("kaigocchiHX");if(t)HX=Object.assign(HX,JSON.parse(t))}catch(e){}
+const rkOf=p=>p>=190?"SS":p>=135?"S":p>=90?"A":p>=45?"B":p>=0?"C":p>=-35?"D":p>=-55?"E":p>=-75?"F":"G";
+function recHX(){const mg=(a,b)=>{for(const k in b)a[k]=(a[k]||0)+b[k]};HX.n++;HX.gd+=S.gd||0;HX.bdn+=S.bdn||0;HX.fit+=S.fit||0;HX.mis+=S.mis||0;mg(HX.cc,S.cc);mg(HX.ie,S.ie);mg(HX.ic,S.ic);mg(HX.fw,S.fw||{});mg(HX.mw,S.mw||{});HX.rk.push(rkOf(supScore()));if(HX.rk.length>50)HX.rk.shift();try{localStorage.setItem("kaigocchiHX",JSON.stringify(HX))}catch(e){}}
+function showExp(){const H=HX,tot=(H.gd+H.bdn)||1,sr=Math.round(H.gd/tot*100),RS={SS:9,S:8,A:7,B:6,C:5,D:4,E:3,F:2,G:1},ar=H.rk.reduce((a,v)=>a+RS[v],0)/Math.max(1,H.rk.length),
+cn={R:"リハビリ",N:"栄養",S:"交流・認知刺激",C:"身の回りのケア",M:"医療",E:"環境整備"},cd={R:"身体機能を引き出すリハビリ支援",N:"食事・栄養を整える支援",S:"交流で心を動かす関わり",C:"清潔・安心を守る身の回りのケア",M:"体調変化を見逃さない医療的な観察",E:"暮らしやすい環境づくり"},
+JOB={R:["理学療法士","身体機能の回復を支えるリハビリのプロ"],N:["管理栄養士","食事と栄養で元気を支える専門職"],S:["作業療法士","交流や活動で心と認知機能を支える専門職"],C:["介護福祉士","毎日の生活を丸ごと支える介護の主役"],M:["看護師","体調の変化を見逃さない医療の目"],E:["福祉住環境コーディネーター","暮らしの環境を整える専門職"]},
+ct=Object.values(H.cc).reduce((a,b)=>a+b,0)||1,sh=Object.entries(H.cc).map(([k,v])=>[k,v/ct]).sort((a,b)=>b[1]-a[1]),
+jb=sh[0][1]<.22?["ケアマネジャー","全体を見渡して最適な支援を組み立てる調整役"]:JOB[sh[0][0]],
+lv=ar>=7?"エース級の":ar>=5.5?"ベテランの":ar>=4?"中堅の":"見習いの",
+tp=(o,n,asc)=>Object.entries(o||{}).sort((a,b)=>asc?a[1]-b[1]:b[1]-a[1]).slice(0,n),
+st=[],wk=[];
+sh.slice(0,2).filter(v=>v[1]>=.18).forEach(v=>st.push(cd[v[0]]+"（"+Math.round(v[1]*100)+"%）"));
+tp(H.ie,3).filter(v=>v[1]>0).forEach(v=>st.push("「"+v[0]+"」で高い効果"));
+tp(H.fw,2).forEach(v=>st.push("状況に合わせた選択："+v[0]));
+if(sr>=75)st.push("良い結果に結びつく安定した支援（成功率"+sr+"%）");
+sh.filter(v=>v[1]<.08).slice(0,2).forEach(v=>wk.push(cd[v[0]]+"が手薄"));
+tp(H.ie,2,1).filter(v=>v[1]<0).forEach(v=>wk.push("「"+v[0]+"」は逆効果になりがち"));
+tp(H.mw,2).forEach(v=>wk.push("状況に合わない選択："+v[0]));
+if(sr<65)wk.push("支援の成功率がやや低い（"+sr+"%）");
+const li=a=>a.length?a.map(t=>"<div>・"+t+"</div>").join(""):"<div>「特になし」</div>";
+const w=document.createElement("div");w.id="expw";w.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px";
+w.innerHTML='<div style="background:#f4f4ee;color:#111;border:3px solid #111;border-radius:14px;max-width:360px;width:100%;max-height:86vh;overflow:auto;padding:14px 16px;font-size:12px;line-height:1.7;text-align:left"><div style="text-align:center;font-size:15px"><b>〜 経験 〜</b></div><div style="margin:8px 0;padding:8px;border:2px solid #111;border-radius:10px;text-align:center">あなたは<br><b style="font-size:17px">'+lv+jb[0]+'タイプ</b><br><span style="font-size:11px">'+jb[1]+'</span></div><div style="font-size:11px">プレイ'+H.n+'回｜支援の成功率 '+sr+'%｜平均ランク '+(Object.keys(RS).find(k=>RS[k]===Math.round(ar))||"C")+'<br>選択の傾向：'+sh.map(v=>cn[v[0]]+Math.round(v[1]*100)+"%").join(" ")+'</div><div style="margin-top:8px"><b>褒められるスキル</b>'+li(st)+'</div><div style="margin-top:8px"><b>不得意なスキル</b>'+li(wk)+'</div><button onclick="$(\'expw\').remove()" style="margin:12px auto 0;width:50%;padding:6px;font-size:12px;border-radius:10px">閉じる</button></div>';
+document.body.appendChild(w)}
 function toTitle(){$("bio").style.display="none";$("bio").scrollTop=0;scrollTo(0,0);$("go").style.display="none";$("gm").style.visibility="hidden";$("st").style.display="flex"}
 function start(){$("st").style.display="none";$("gm").style.visibility="visible";init()}
 function showGO(){const g=$("go");g.style.display="flex";g.classList.add("fade")}
-function bio(){const m5=S.mo*5,q6=S.sc-m5,b=$("bio");$("go").style.display="none";b.style.display="flex";
-b.innerHTML=`<b style="font-size:13px">〜 ケアの記録 〜</b><div style="font-size:15px;line-height:1.6"><b>享年${Math.floor(ag())}歳</b><span style="font-size:9px">（平均寿命比${ag()>=81.05?"＋":"－"}${Math.abs(ag()-81.05).toFixed(1)}歳）</span><br><b>死因：${S.cause}</b><span style="font-size:9px">（${bl()}の男性死亡の${DN.includes(S.cause)||S.cause=="骨折"||S.cause=="心不全"?"":"「その他」全体で"}約${Math.round(pct(S.cause))}%）</span></div><table><tr><td>生存期間</td><td>${Math.floor(S.mo/12)}年${S.mo%12}か月</td></tr><tr><td>生存点（${S.mo}か月×5）</td><td>${m5}点</td></tr><tr><td>QOL点（平均${(S.q/S.mo).toFixed(1)}）</td><td>${q6}点</td></tr><tr><td><b>合計スコア</b></td><td><b>${S.sc}点</b></td></tr><tr><td>称号</td><td style="font-size:9px">${S.rk}</td></tr><tr><td>最終 介護度</td><td>${lv()}</td></tr><tr><td>最終 認知症自立度</td><td>${dg()}</td></tr><tr><td>最終 寝たきり度</td><td>${bd()}</td></tr><tr><td>かかった保険費用</td><td>約${Math.round(costTotal()/1e4).toLocaleString("ja-JP")}万円</td></tr></table>${adlChart()}${adlChart(1)}${legend()}${ptBlock()}<div class="bbr" style="display:flex;gap:6px;width:92%"><button onclick="toTitle()" style="flex:1;width:auto;font-size:12px;padding:10px 2px">悲しみを乗り越える</button><button onclick="saveBio()" style="flex:none;width:34%;font-size:12px;padding:10px 2px">記録保存</button></div>`;b.scrollTop=0}
+function bio(){const m5=Math.round(S.mo*5*Math.max(1,S.dAge||0)),q6=S.sc-m5,b=$("bio");$("go").style.display="none";b.style.display="flex";
+b.innerHTML=`<b style="font-size:13px">〜 ケアの記録 〜</b><div style="font-size:15px;line-height:1.6"><b>享年${Math.floor(ag())}歳</b><span style="font-size:9px">（平均寿命比${ag()>=81.05?"＋":"－"}${Math.abs(ag()-81.05).toFixed(1)}歳）</span><br><b>死因：${S.cause}</b><span style="font-size:9px">（${bl()}の男性死亡の${DN.includes(S.cause)||S.cause=="骨折"||S.cause=="心不全"?"":"「その他」全体で"}約${Math.round(pct(S.cause))}%）</span></div><table><tr><td>生存期間</td><td>${Math.floor(S.mo/12)}年${S.mo%12}か月</td></tr><tr><td>何もしない場合との寿命差</td><td>${(S.dAge||0)>=0?"＋":"－"}${Math.abs(S.dAge||0).toFixed(1)}歳</td></tr><tr><td>生存点</td><td>${m5}点</td></tr><tr><td>QOL点（平均${(S.q/S.mo).toFixed(1)}）</td><td>${q6}点</td></tr><tr><td><b>合計スコア</b></td><td><b>${S.sc}点</b></td></tr><tr><td>称号</td><td style="font-size:9px">${S.rk}</td></tr><tr><td>最終 介護度</td><td>${lv()}</td></tr><tr><td>最終 認知症自立度</td><td>${dg()}</td></tr><tr><td>最終 寝たきり度</td><td>${bd()}</td></tr><tr><td>かかった保険費用</td><td>約${Math.round(costTotal()/1e4).toLocaleString("ja-JP")}万円</td></tr></table>${adlChart()}${adlChart(1)}${legend()}${ptBlock()}<div class="bbr" style="display:flex;gap:6px;width:92%"><button onclick="toTitle()" style="flex:1;width:auto;font-size:12px;padding:10px 2px">悲しみを乗り越える</button><button onclick="saveBio()" style="flex:none;width:34%;font-size:12px;padding:10px 2px">記録保存</button></div>`;b.scrollTop=0}
 /* ケアの記録を画像(PNG)として保存: 表示内容をSVG→canvasへ描画してダウンロード */
 function saveBio(){try{const b=$("bio"),w=b.clientWidth,h=b.scrollHeight,c=b.cloneNode(true);c.querySelectorAll(".bbr").forEach(x=>x.remove());
 c.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
