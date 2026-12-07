@@ -92,6 +92,7 @@ button{font:inherit;cursor:pointer}
 .cb button{padding:9px 2px;font-size:12px;border-radius:10px}
 .act{margin-top:10px;gap:8px}.act .big{min-width:0;font-size:15px;padding:9px 22px}
 .foot{font-size:10px}
+#ctls,.act,#liftPad{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #scAcc{max-height:0;opacity:0;overflow:hidden;transition:max-height .7s cubic-bezier(.22,.8,.3,1),opacity .5s ease}
 #scAcc.open{opacity:1}
 #bSc{width:100%;margin:8px 0 6px}
@@ -123,6 +124,11 @@ button{font:inherit;cursor:pointer}
 .cl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.cl .cbar{flex:0 0 34%;margin:0}.cn{white-space:nowrap}
 #hudT{background:color-mix(in srgb,var(--card) 40%,transparent);border-radius:10px;padding:2px 9px;text-align:center;min-width:76px}
 #hudT small{display:block;font-size:9.5px;opacity:.8}#hudT b{font-size:16px;font-variant-numeric:tabular-nums}
+#liftPad{display:none}body.lift #ctls{display:none}body.lift #liftPad{display:block}
+#liftPad .lpt{font-size:12px;font-weight:700;margin:2px 2px 6px;color:var(--ink)}
+#liftPad .lpg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+#liftPad .lpg button{touch-action:none;user-select:none;border:0;border-radius:12px;padding:16px 4px;font-size:14px;font-weight:700;background:#e0f1ee;color:#1f6f5c;box-shadow:0 3px 0 #bcd9d3}
+#liftPad .lpg button.on{background:#2a9d8f;color:#fff;box-shadow:none;transform:translateY(2px)}
 #tabs{display:none}#pager{display:block}.pg{margin-top:8px}#lampPanel{margin-top:8px}
 @media (max-width:640px){
  .app{padding-bottom:66px}
@@ -149,7 +155,8 @@ button{font:inherit;cursor:pointer}
     <div id="hudR"><div id="hudT"><small id="stageName">STAGE 1 / 6</small><b id="timer">90.0</b></div><button type="button" id="helpBtn">せつめい</button><button type="button" id="chkBtn">ヒント</button><div id="cdots"><span class="dot l1" id="lp0"><em></em></span><span class="dot l1" id="lp1"><em></em></span><span class="dot l1" id="lp2"><em></em></span><span class="dot l1" id="lp3"><em></em></span></div></div>
     <div id="ov"></div><div id="hov"></div></div>
   <div id="pager">
-    <div class="pg" id="pgCtl"><div id="ctls"></div></div>
+    <div class="pg" id="pgCtl"><div id="ctls"></div>
+      <div id="liftPad"><div class="lpt">リフト操作（長押しで動く）</div><div class="lpg"><button type="button" data-d="up">▲ 上げる</button><button type="button" data-d="down">▼ 下げる</button><button type="button" data-d="left">◀ 左へ</button><button type="button" data-d="right">右へ ▶</button></div><button type="button" class="ghost" id="liftQuit">リフトをやめる</button></div></div>
   </div>
   <div class="act">
     <button class="ghost" id="reset" type="button">リセット</button>
@@ -191,7 +198,7 @@ function tolOf(u) { return Math.max(8, 12 + 10 * u.str - 3 * (u.con || 0)); }
 function effMass(m) { return m <= 90 ? m : 90 + (m - 90) * 0.5; }
 /* 利用者の体格：身長(sc)・体型(fat)・拘縮(con)から各部の寸法を決める */
 function UD(u) {
-  var sc = u.sc || 1, con = u.con || 0, ht = u.ht || 160;
+  var ht = u.ht || 160, sc = u.sc || ht / 160, con = u.con || 0;
   var bmi = u.mass / Math.pow(ht / 100, 2), fat = Math.max(0.8, Math.min(1.95, Math.sqrt(bmi / 22)));
   return { sc: sc, con: con, fat: fat, gw: fat * (0.9 + 0.1 * sc), hs: Math.pow(sc, 0.6),
     th: G.uThigh * sc, sk: G.uShank * sc, foot: G.uFoot * sc * (1 - 0.35 * con), stand: 80 * sc * (1 - 0.18 * con) };
@@ -214,7 +221,11 @@ function evaluate(p, u) {
   var gripLevel = Math.max(eW, eS) <= tol * 0.6 ? 2 : (gripOK ? 1 : 0);
   var um = effMass(u.mass), M = G.mc + um;
   var Cc = c.sh.x * 0.5;
-  var Cu = g.C.x;
+  /* 重心：腰〜肩の中点に、頭（約9%）とお腹（太るほど前へ）の重さを加える */
+  var hx = g.H.x + u.T * g.d.x + 15 * ud.hs * Math.sin(u.lam * RAD + ud.con * 0.16);
+  var bx = g.H.x + 0.35 * u.T * g.d.x + 6 * ud.fat;
+  var wH = 0.09, wB = 0.14 * Math.max(0, ud.fat - 1);
+  var Cu = g.C.x * (1 - wH - wB) + hx * wH + bx * wB;
   /* 膝ブロック：介助者の前足の膝が利用者さんの膝の近くにあるか */
   var kF = ikK(c.hip, { x: c.ff, y: G.ankle }, G.Lt, G.Ls, 1).k;
   var uk = ikK(g.H, { x: G.UX + ud.foot, y: G.ankle }, ud.th, ud.sk, -1).k;
@@ -250,6 +261,15 @@ function solveCheck(u) {
   return best;
 }
 
+/* 腰負荷指数 LI：改訂NIOSH持ち上げ式（Waters 1993/2007）の考え方を準用。
+   荷重＝利用者さんの体重のうち介助者が負担する分、RWL＝23kg×水平距離係数(25/H)×高さ係数×体幹前傾係数。LI≦1 が許容、大きいほど腰に危険 */
+function lumbarLI(p, u, kbLv) {
+  var c = carePose(p), H = Math.max(25, Math.abs((c.hr.x + c.hl.x) / 2));
+  var V = (c.hr.y + c.hl.y) / 2;
+  var HM = Math.min(1, 25 / H), VM = Math.max(0.3, 1 - 0.003 * Math.abs(V - 75)), FM = Math.max(0.3, 1 - p.tr / 100);
+  var share = (0.25 + 0.2 * (1 - u.str) + 0.05 * (u.con || 0)) * (kbLv ? 0.85 : 1);
+  return { LI: effMass(u.mass) * share / (23 * HM * VM * FM), HM: HM, VM: VM, FM: FM };
+}
 /* お手本の姿勢：クリア可能な構えのうち、背筋が伸び（前傾25°以下）、重心の余裕が最大で、立ち位置が約75cmのもの */
 function bestPose(u) {
   var best = null, bs = -1e9, p = { lf: 0, lb: 0, tr: 0, ar: 0, al: 0, d: 86 };
@@ -260,11 +280,17 @@ function bestPose(u) {
     p.ar = deg(Math.atan2(c.sh.x - g.W.x, c.sh.y - g.W.y)); p.al = deg(Math.atan2(c.sh.x - g.S.x, c.sh.y - g.S.y));
     var ev = evaluate(p, u);
     if (!ev.clear) continue;
-    var sc = Math.min(ev.ph[0].room, ev.ph[1].room, ev.ph[2].room) - 0.05 * Math.abs(d - 75) - (tr > 25 ? 1000 : 0);
+    var sc = Math.min(Math.min(ev.ph[0].room, ev.ph[1].room, ev.ph[2].room), 15) * 0.8 - lumbarLI(p, u, ev.kbLv).LI * 6 - 0.05 * Math.abs(d - 75) - (tr > 25 ? 1000 : 0);
     if (sc > bs) { bs = sc; best = { lf: lf, lb: lb, tr: tr, d: d, ar: p.ar, al: p.al }; }
   }
   return best;
 }
+
+function refInfo(u) {
+  if (!u._refI) { var rp = bestPose(u), ev = rp ? evaluate(rp, u) : null; u._refI = { p: rp, LI: rp ? lumbarLI(rp, u, ev.kbLv).LI : 1 }; }
+  return u._refI;
+}
+
 
 (function () {
 'use strict';
@@ -331,20 +357,27 @@ function makeUser(ramp) {
   u.tag = tg.slice(0, 3).join('・') || '標準体型'; u.tip = tp.slice(0, 2).join(' ') || '体格に合わせて、立ち位置・足幅・体の向きを調整しよう。';
   return u;
 }
+/* 6面クリア後のランダム面で、ごくまれ（プロテイン・リフト・移乗ロボット各6%）にアイテムが出現。URLの末尾に #protein / #lift / #robot を付けると毎回出現（動作確認用） */
+function withItem(u) {
+  var f = (location.hash || '').replace('#', '');
+  if (f === 'protein' || f === 'lift' || f === 'robot') u.item = f;
+  else { var rr = Math.random(); if (rr < 0.06) u.item = 'protein'; else if (rr < 0.12) u.item = 'lift'; else if (rr < 0.18) u.item = 'robot'; }
+  return u;
+}
 function genStage(idx) {
   var ramp = cl(0.45 + 0.1 * (idx - FIXED), 0.45, 1);
   for (var t = 0; t < 60; t++) {
     var u = makeUser(ramp * (1 - 0.02 * t));
-    if (solveCheck(u) >= 3) return u;
+    if (solveCheck(u) >= 3) return withItem(u);
   }
-  for (;;) { var v = makeUser(0.2); if (solveCheck(v) >= 3) return v; }
+  for (;;) { var v = makeUser(0.2); if (solveCheck(v) >= 3) return withItem(v); }
 }
 function ensureStage(i) { while (STAGES.length <= i) STAGES.push(genStage(STAGES.length)); }
 
 var JOINTS = [
   { k: 'lf', label: '右足（前）', min: 0, max: 60, minus: 'ひく', plus: '前へ' },
   { k: 'lb', label: '左足（後ろ）', min: 0, max: 60, minus: 'ひく', plus: '後ろへ' },
-  { k: 'tr', label: '体（前傾）', min: 0, max: 65, minus: '起こす', plus: '傾ける' },
+  { k: 'tr', label: '体（前傾）', min: -15, max: 75, minus: '起こす', plus: '傾ける' },
   { k: 'd', label: '立ち位置', min: 45, max: 130, minus: '近づく', plus: '離れる', unit: 'cm' },
   { k: 'al', label: '左手 → 肩', min: 0, max: 150, minus: '下げる', plus: '上げる' },
   { k: 'ar', label: '右手 → 腰', min: 0, max: 150, minus: '下げる', plus: '上げる' }
@@ -398,7 +431,7 @@ var REASONS = {
   F2: ['座らせる途中で前のめりになり、ベッドの手前で落ちてしまいました。', '前足の幅を確保しよう。'],
   B2: ['座らせる途中で重心が後ろ足より後ろに出て、ベッドの手前で落ちてしまいました。', '着座では重心が後ろへ動く。後ろ足（左足）を大きく開こう。']
 };
-function simulate(p, u) {
+function simulate(p, u, buff) {
   var ev = evaluate(p, u);
   var lo = ev.c.ff + G.margin, hi = ev.c.fb - G.margin;
   var raw = ev.ph.map(function (q) { return q.x; });
@@ -424,6 +457,7 @@ function simulate(p, u) {
       }
     }
   }
+  if (buff && fail) { var reds = [!ev.gripOK].concat(ev.ph.map(function (q) { return !q.ok; })).filter(Boolean).length; if (reds <= 1) fail = null; }
   return { ev: ev, vf: vf, lo: lo, hi: hi, fail: fail };
 }
 
@@ -587,10 +621,17 @@ function drawBed() {
   circ({ x: R + 75, y: GY - 88 }, 11, '#ffe9a8'); ctx.fillStyle = '#b79b6a'; ctx.fillRect(R + 72, GY - 77, 6, 4);
 }
 function drawChair() {
+  var fl = mode === 'lift' || mode === 'robot';   // リフト中だけ、利用者の向きに合わせて左向きに描く
+  if (fl) { ctx.save(); ctx.translate(2 * CX, 0); ctx.scale(-1, 1); }
   var cx = CX;   // 移乗のため、フットレストは外した（跳ね上げた）状態
-  limb({ x: cx - 25, y: GY - 45 }, { x: cx - 28, y: GY - 114 }, 7, '#4a5568');
-  limb({ x: cx - 28, y: GY - 114 }, { x: cx - 42, y: GY - 114 }, 6, '#2d3748');
-  ctx.fillStyle = '#5b7fa6'; rrect(cx - 30, GY - 62, 8, 62 - 8, 4); ctx.fill();
+  if (fl) {
+    limb({ x: cx - 25, y: GY - 45 }, { x: cx - 27, y: GY - 80 }, 7, '#4a5568');
+    ctx.fillStyle = '#5b7fa6'; rrect(cx - 30, GY - 78, 8, 28, 4); ctx.fill();
+  } else {
+    limb({ x: cx - 25, y: GY - 45 }, { x: cx - 28, y: GY - 114 }, 7, '#4a5568');
+    limb({ x: cx - 28, y: GY - 114 }, { x: cx - 42, y: GY - 114 }, 6, '#2d3748');
+    ctx.fillStyle = '#5b7fa6'; rrect(cx - 30, GY - 62, 8, 62 - 8, 4); ctx.fill();
+  }
   limb({ x: cx - 26, y: GY - 42 }, { x: cx + 38, y: GY - 42 }, 7, '#4a5568');
   ctx.fillStyle = '#5b7fa6'; rrect(cx - 24, GY - 51, 62, 9, 4); ctx.fill();
   limb({ x: cx - 22, y: GY - 76 }, { x: cx + 16, y: GY - 76 }, 7, '#2d3748');
@@ -602,6 +643,7 @@ function drawChair() {
   circ(wc, 5, '#2d3748');
   circ({ x: cx + 36, y: GY - 9 }, 9, '#4a5568'); circ({ x: cx + 36, y: GY - 9 }, 3, '#cbd5e0');
   limb({ x: cx + 36, y: GY - 18 }, { x: cx + 36, y: GY - 42 }, 5, '#4a5568');
+  if (fl) ctx.restore();
 }
 function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
@@ -609,11 +651,11 @@ function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo
 function drawUser(fr, T, u, ct, mood) {
   var q = fr.user, hip = T(q.hip), sh = T(q.sh), head = T(q.head), ud = UD(u), gw = ud.gw;
   var top = u.top, pants = '#7f8fa6', darkP = '#6a788d';
-  var sole = function (a) { return [{ x: a.x - 5, y: 0 }, { x: a.x + 12, y: 0 }]; };
+  var sole = function (a) { var y0 = a.y - G.ankle; return [{ x: a.x - 5, y: y0 }, { x: a.x + 12, y: y0 }]; };
   var sb = sole(q.fB), sa = sole(q.fA);
   drawLeg(T, q.hip, q.kB, q.fB, sb[0], sb[1], 13 * gw, 10 * gw, darkP, '#5a4a40');
   limb(hip, sh, 25 * gw, top);
-  if (ud.fat > 1.15) circ(T({ x: lerp(q.hip.x, q.sh.x, 0.34) + 6 * ud.fat, y: lerp(q.hip.y, q.sh.y, 0.34) }), 9 + 14 * (ud.fat - 1), top);
+  if (ud.fat > 1.05) circ(T({ x: lerp(q.hip.x, q.sh.x, 0.34) + 6 * ud.fat, y: lerp(q.hip.y, q.sh.y, 0.34) }), 10 + 22 * (ud.fat - 1), top);
   limb(T({ x: q.hip.x, y: q.hip.y }), T({ x: q.hip.x + 3, y: q.hip.y + 4 }), 26 * gw, pants);
   drawLeg(T, q.hip, q.kA, q.fA, sa[0], sa[1], 13.5 * gw, 10.5 * gw, pants, '#6b5648');
   limb({ x: sh.x, y: sh.y }, head, 8 * (0.8 + 0.2 * gw), u.skin);
@@ -702,25 +744,48 @@ function careAura(fr, T, ct, layer) {
   });
   ctx.restore();
 }
-function drawCareL(fr, T) {
-  var q = fr.care; limb2(T(q.sh), T(q.eL), T(q.hlEnd), 9, '#23867a'); circ(T(q.hlEnd), 5.4, '#f4cfae', '#2f80ed', 2);
+function careArm(T, fr, side, buff) {
+  var q = fr.care, sh = T(q.sh), L = side === 'L', skin = buff ? '#e0ac80' : '#f4cfae', sk2 = '#c98f64';
+  var e = T(L ? q.eL : q.eR), h = T(L ? q.hlEnd : q.hrEnd);
+  if (!buff) limb2(sh, e, h, L ? 9 : 9.5, L ? '#23867a' : '#2a9d8f');
+  else { limb(sh, e, 17, skin); limb(e, h, 12.5, skin); circ({ x: (sh.x + e.x) / 2, y: (sh.y + e.y) / 2 }, 9.5, skin, sk2, 1.5); }
+  circ(h, buff ? 7 : (L ? 5.4 : 5.6), skin, L ? '#2f80ed' : '#f08a24', 2);
 }
-function drawCare(fr, T, ct, mood, skipL) {
+function drawCareL(fr, T, buff) { careArm(T, fr, 'L', buff); }
+function drawCareR(fr, T, buff) { careArm(T, fr, 'R', buff); }
+function drawCare(fr, T, ct, mood, skipL, buff, skipR) {
   careAura(fr, T, ct, 0);
   var q = fr.care, hip = T(q.hip), sh = T(q.sh), head = T(q.head);
-  var pants = '#3d5a80', top = '#2a9d8f', topD = '#23867a', skin = '#f4cfae';
+  var pants = '#3d5a80', top = '#2a9d8f', skin = buff ? '#e0ac80' : '#f4cfae', sk2 = '#c98f64', wl = buff ? 4 : 0;
   var heelB = { x: q.ankB.x + 5, y: q.stB + q.hlB * 0.7 }, toeB = { x: q.ankB.x - 12, y: q.stB };
   var heelF = { x: q.ankF.x + 5, y: q.stF }, toeF = { x: q.ankF.x - 12, y: q.stF + q.tlF };
-  drawLeg(T, q.hip, q.kB, q.ankB, heelB, toeB, 14, 11, '#33506f', '#3a3a3a');
-  if (!skipL) { limb2(sh, T(q.eL), T(q.hlEnd), 9, topD); circ(T(q.hlEnd), 5.4, skin, '#2f80ed', 2); }
-  limb(hip, sh, 28, top);
-  var tag = T({ x: lerp(q.hip.x, q.sh.x, 0.72) - 5, y: lerp(q.hip.y, q.sh.y, 0.72) });
-  ctx.fillStyle = '#fff'; rrect(tag.x - 5, tag.y - 3, 10, 7, 2); ctx.fill();
-  drawLeg(T, q.hip, q.kF, q.ankF, heelF, toeF, 15, 11.5, pants, '#4a4a4a');
-  limb(sh, head, 9, skin);
+  var P = function (t, ox) { return T({ x: lerp(q.hip.x, q.sh.x, t) + ox, y: lerp(q.hip.y, q.sh.y, t) }); };
+  if (buff) { var pul = 0.5 + 0.5 * Math.sin(performance.now() / 180); circ(P(0.5, 0), 66 + 6 * pul, 'rgba(255,196,40,' + (0.14 + 0.1 * pul) + ')'); }
+  drawLeg(T, q.hip, q.kB, q.ankB, heelB, toeB, 14 + wl, 11 + wl, '#33506f', '#3a3a3a');
+  if (!skipL) careArm(T, fr, 'L', buff);
+  if (!buff) {
+    limb(hip, sh, 28, top);
+    var tag = T({ x: lerp(q.hip.x, q.sh.x, 0.72) - 5, y: lerp(q.hip.y, q.sh.y, 0.72) });
+    ctx.fillStyle = '#fff'; rrect(tag.x - 5, tag.y - 3, 10, 7, 2); ctx.fill();
+  } else {
+    limb(hip, sh, 40, skin);
+    circ(P(0.78, -7), 11, '#e8b88c', sk2, 2);
+    ctx.strokeStyle = sk2; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    [0.2, 0.34, 0.48].forEach(function (t) { var a1 = P(t, -12), b1 = P(t, 4); ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.stroke(); });
+    limb(hip, P(0.16, 0), 38, top);
+    ctx.fillStyle = top;
+    for (var k = 0; k < 4; k++) { var A1 = P(0.16, -17 + k * 9), B1 = P(0.16, -8 + k * 9), C1 = P(0.27 + (k % 2) * 0.05, -12 + k * 9); ctx.beginPath(); ctx.moveTo(A1.x, A1.y); ctx.lineTo(B1.x, B1.y); ctx.lineTo(C1.x, C1.y); ctx.fill(); }
+    circ(P(1, 0), 8, top); var S1 = P(0.92, -10), S2 = P(0.84, 8), S3 = P(0.96, 0); ctx.beginPath(); ctx.moveTo(S1.x, S1.y); ctx.lineTo(S2.x, S2.y); ctx.lineTo(S3.x, S3.y); ctx.fill();
+  }
+  drawLeg(T, q.hip, q.kF, q.ankF, heelF, toeF, 15 + wl, 11.5 + wl, pants, '#4a4a4a');
+  limb(sh, head, buff ? 13 : 9, skin);
   drawHead(head, ct, -1, skin, '#4a3426', mood);
   ctx.fillStyle = '#4a3426'; ctx.beginPath(); ctx.arc(head.x - (-1) * ct * -8, head.y - 14, 6, 0, 7); ctx.fill();
-  limb2(sh, T(q.eR), T(q.hrEnd), 9.5, top); circ(T(q.hrEnd), 5.6, skin, '#f08a24', 2);
+  if (buff) {
+    var fx = -ct, ex = head.x + fx * 5.5; ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(ex - fx * 3, head.y - 7); ctx.lineTo(ex + fx * 5, head.y - 4.5); ctx.stroke();
+  }
+  if (!skipR) careArm(T, fr, 'R', buff);
   careAura(fr, T, ct, 1);
 }
 
@@ -851,22 +916,36 @@ function render(now) {
     sim = run.sim; var tt = run.t;
     if (run.freeze !== null) { t = run.freeze; var f = cl((run.t - run.freeze) / 0.9); fall = { kind: sim.fail.kind, p: f * f }; mood = 'oops'; }
     else t = tt;
+    if (run.gik && run.gik.hit !== null) { t = run.gik.hit; mood = 'oops'; }
     p = run.p;
   }
   drawScene(now);
+  if (mode === 'lift' && lift) { drawLiftScene(now, u); ctx.restore(); return; }
+  if (mode === 'robot' && robot) { drawRobotScene(now, u); ctx.restore(); return; }
   var fr = frame(t, p, u);
   var Tf = mkTf(fr, fall);
   var turned = Tf.ct < 0, rotating = fr.theta > 0.02 && fr.theta < Math.PI - 0.02;
+  var bl = buff && now - buffT0 > 200;
   if (rotating) {
-    /* 回転中は、重なる部分で利用者が手前・介助者が奥 */
-    drawCare(fr, Tf.care, Tf.ct, mood, false);
+    /* 回転中：利用者が手前・介助者が奥。左手は利用者の奥、右手は手前に回り、両手で体を挟む */
+    drawCareL(fr, Tf.care, bl);
+    drawCare(fr, Tf.care, Tf.ct, mood, true, bl, true);
     drawUser(fr, Tf.user, u, Tf.ct, mood);
+    drawCareR(fr, Tf.care, bl);
   } else {
-    if (turned) drawCareL(fr, Tf.care);
+    drawCareL(fr, Tf.care, bl);                          // 左手は利用者の奥側
     drawUser(fr, Tf.user, u, Tf.ct, mood);
-    drawCare(fr, Tf.care, Tf.ct, mood, turned);
+    drawCare(fr, Tf.care, Tf.ct, mood, true, bl, false);
   }
+  drawBuffFx(Tf, fr, now);
+  if (mode === 'play' && u.item && !itemUsed) drawItem(u.item, now);
+  if (toast && now - toast.t0 < 3200) { ctx.font = 'bold ' + 13 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#c0451a'; ctx.strokeText(toast.txt, 452, GY - 222); ctx.fillText(toast.txt, 452, GY - 222); }
   if (!run && (mode === 'play' || mode === 'intro')) { drawTargets(fr, p, u, now / 1000); drawDist(fr, p); }
+  if (run && run.gik && run.gik.hit !== null) {
+    var shk = (Math.random() - 0.5) * 6 * Math.max(0, 1 - run.gik.dt);
+    ctx.font = 'bold ' + 40 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#d6303a';
+    ctx.strokeText('ギクッ！！', 452 + shk, GY - 240 + shk); ctx.fillText('ギクッ！！', 452 + shk, GY - 240 + shk);
+  }
   if (run) {
     drawGauge(sim, run.t);
     if (run.freeze !== null && run.t - run.freeze < 0.6) { ctx.fillStyle = '#eb5757'; ctx.font = 'bold ' + 30 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('あっ！', Tf.care({ x: 0, y: 190 }).x, 215); }
@@ -876,6 +955,199 @@ function render(now) {
 }
 
 /* ---------- UI ---------- */
+/* ---------- アイテム（ランダム面でごくまれに出現） ---------- */
+var backDmg = 0, BACK_T = 35;
+var buff = false, buffT0 = 0, shreds = [], itemUsed = false, lift = null, robot = null, liftHeld = {}, toast = null;
+var ITEM_POS = { protein: { x: 255, y: GY - 215 }, lift: { x: 600, y: GY - 180 }, robot: { x: 440, y: GY - 232 } };
+var RAIL = 258, PX1 = 215, PX2 = 664;
+function liftRope(u) { return u.T * 0.95 + 25; }
+function drawItem(kind, now) {
+  var P = ITEM_POS[kind], x = P.x, y = P.y + Math.sin(now / 300) * 5, pul = 0.5 + 0.5 * Math.sin(now / 220);
+  circ({ x: x, y: y }, 36 + 4 * pul, 'rgba(255,215,64,' + (0.28 + 0.18 * pul) + ')');
+  circ({ x: x, y: y }, 28, '#fffdf5', '#f2b13c', 3);
+  if (kind === 'protein') {
+    ctx.fillStyle = '#e65f4a'; rrect(x - 11, y - 8, 22, 23, 4); ctx.fill();
+    ctx.fillStyle = '#444'; rrect(x - 12, y - 15, 24, 8, 3); ctx.fill();
+    ctx.fillStyle = '#fff'; rrect(x - 7, y - 3, 14, 11, 2); ctx.fill();
+    ctx.fillStyle = '#e65f4a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('P', x, y + 6);
+  } else if (kind === 'robot') {
+    ctx.fillStyle = '#e9eef2'; rrect(x - 12, y - 14, 14, 30, 5); ctx.fill();
+    ctx.fillStyle = '#d9b98a'; rrect(x + 1, y - 12, 8, 16, 3); ctx.fill();
+    limb({ x: x - 10, y: y - 16 }, { x: x + 10, y: y - 16 }, 3, '#8a8f96');
+    ctx.fillStyle = '#9fb4c8'; rrect(x - 12, y + 14, 28, 4, 2); ctx.fill();
+    circ({ x: x - 8, y: y + 20 }, 3.5, '#555'); circ({ x: x + 12, y: y + 20 }, 3.5, '#555'); circ({ x: x - 5, y: y + 6 }, 3, '#f06292');
+  } else {
+    limb({ x: x - 14, y: y + 13 }, { x: x - 14, y: y - 12 }, 3, '#8a8f96'); limb({ x: x + 14, y: y + 13 }, { x: x + 14, y: y - 12 }, 3, '#8a8f96');
+    limb({ x: x - 17, y: y - 12 }, { x: x + 17, y: y - 12 }, 4, '#8a8f96'); limb({ x: x, y: y - 12 }, { x: x, y: y - 3 }, 2, '#444');
+    circ({ x: x, y: y - 1 }, 3.5, '#f2c94c'); limb({ x: x - 7, y: y + 4 }, { x: x + 7, y: y + 4 }, 4, '#b9d94a');
+  }
+  var a = now / 500;
+  for (var i = 0; i < 3; i++) { var an = a + i * 2.1, sx = x + Math.cos(an) * 38, sy = y + Math.sin(an) * 30; ctx.fillStyle = 'rgba(255,200,40,.9)'; ctx.beginPath(); ctx.arc(sx, sy, 2.6, 0, 7); ctx.fill(); }
+  ctx.font = 'bold ' + 11 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#c0661a';
+  var lab = (kind === 'protein' ? 'プロテイン' : (kind === 'robot' ? '移乗ロボット' : 'リフト')) + '（タップ！）'; ctx.strokeText(lab, x, y + 48); ctx.fillText(lab, x, y + 48);
+}
+function drawBuffFx(Tf, fr, now) {
+  var tt = (now - buffT0) / 1000;
+  if (!buff || tt > 1.8) return;
+  var o = Tf.care({ x: (fr.care.hip.x + fr.care.sh.x) / 2, y: (fr.care.hip.y + fr.care.sh.y) / 2 });
+  if (tt < 0.25) circ(o, 80 * (0.4 + tt * 3), 'rgba(255,255,255,' + (0.8 - tt * 2.6) + ')');
+  shreds.forEach(function (r) {
+    var px = o.x + r.vx * tt * 90, py = o.y + r.vy * tt * 90 + 230 * tt * tt, ang = r.a + r.vr * tt;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.globalAlpha = Math.max(0, 1 - tt / 1.8);
+    ctx.fillStyle = '#2a9d8f'; ctx.beginPath(); ctx.moveTo(-r.s, -r.s * 0.5); ctx.lineTo(r.s, -r.s * 0.2); ctx.lineTo(r.s * 0.3, r.s * 0.7); ctx.closePath(); ctx.fill(); ctx.restore();
+  });
+  if (tt < 1.2) {
+    ctx.font = 'bold ' + 30 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#e8590c';
+    ctx.strokeText('ビリビリッ！！', 452, GY - 250); ctx.fillText('ビリビリッ！！', 452, GY - 250);
+  }
+}
+function takeItem(kind) {
+  itemUsed = true;
+  if (kind === 'protein') {
+    buff = true; buffT0 = performance.now(); shreds = [];
+    for (var i = 0; i < 16; i++) shreds.push({ vx: (Math.random() - 0.5) * 2.6, vy: -Math.random() * 1.6 - 0.2, a: Math.random() * 6, vr: (Math.random() - 0.5) * 12, s: 5 + Math.random() * 7 });
+    toast = { txt: 'ムキムキに変身！ 赤が1つまでなら移乗できる！', t0: buffT0 };
+  } else if (kind === 'robot') { startRobot(); } else { startLift(); }
+  refreshUI();
+}
+function startLift() {
+  var u = curU(); lift = { hx: CX, hy: G.seatH + liftRope(u), t: 0, hold: 0, done: false };
+  setPadLabels('lift'); mode = 'lift'; held = {}; liftHeld = {}; document.body.classList.add('lift'); refreshUI();
+}
+function drawLiftScene(now, u) {
+  var ud = UD(u), L = lift, rope = liftRope(u), hipY = L.hy - rope, Y = function (h) { return GY - h; };
+  // ガントリー型の天井リフト
+  ctx.fillStyle = '#cfd6dd'; ctx.fillRect(PX1 - 6, Y(RAIL), 12, RAIL); ctx.fillRect(PX2 - 6, Y(RAIL), 12, RAIL);
+  ctx.fillStyle = '#b3bcc5'; ctx.fillRect(PX1 - 30, GY - 8, 60, 8); ctx.fillRect(PX2 - 30, GY - 8, 60, 8);
+  ctx.fillStyle = '#dfe5ea'; rrect(PX1 - 14, Y(RAIL) - 6, PX2 - PX1 + 28, 16, 5); ctx.fill();
+  ctx.fillStyle = '#f2c94c'; rrect(L.hx - 20, Y(RAIL) - 4, 40, 20, 4); ctx.fill();
+  limb({ x: L.hx, y: Y(RAIL) + 14 }, { x: L.hx, y: Y(L.hy) }, 3, '#444');
+  ctx.fillStyle = '#f2c94c'; rrect(L.hx - 8, Y(L.hy) - 6, 16, 12, 3); ctx.fill();
+  limb({ x: L.hx - 30, y: Y(L.hy) + 6 }, { x: L.hx + 30, y: Y(L.hy) + 6 }, 5, '#8a8f96');
+  // 目標：ベッドの座る位置
+  var bl = BX - 35, bw = 105; ctx.setLineDash([6, 5]); ctx.strokeStyle = '#27ae60'; ctx.lineWidth = 2.5; ctx.strokeRect(bl, GY - 100, bw, 52); ctx.setLineDash([]);
+  ctx.fillStyle = '#1f6f5c'; ctx.font = 'bold ' + 11 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ここにゆっくり下ろす', bl + bw / 2, GY - 106);
+  // 利用者（スリングに座って吊られる・背中はベッド側）
+  var T = function (pt) { return { x: L.hx - pt.x, y: GY - Math.max(pt.y, 2) }; };
+  var lam = 4 * RAD, d = { x: Math.sin(lam), y: Math.cos(lam) }, hip = { x: 0, y: hipY };
+  var sh = { x: u.T * d.x, y: hipY + u.T * d.y }, ha = lam + ud.con * 0.16;
+  var head = { x: sh.x + 15 * ud.hs * Math.sin(ha), y: sh.y + 15 * ud.hs * Math.cos(ha) };
+  var fx = ud.th * 0.85 * (1 - 0.3 * ud.con), fy = hipY - ud.sk * 0.85;
+  var fA = { x: fx, y: fy }, fB = { x: fx - 6, y: fy - 3 };
+  var kA = ikK(hip, fA, ud.th, ud.sk, -1), kB = ikK(hip, fB, ud.th, ud.sk, -1);
+  var sh2 = { x: sh.x - 3 * d.x, y: sh.y - 3 * d.y }, armL = u.T * 0.36, hand = { x: 14, y: hipY + 4 };
+  var uE = ik(sh2, hand, armL, armL, function (c) { return c.y; });
+  var fr = { user: { hip: hip, sh: sh, head: head, fA: fA, fB: fB, kA: kA.k, kB: kB.k, hand: uE.end, elbow: uE.k, sh2: sh2 } };
+  drawUser(fr, T, u, -1, 'ok');
+  var col = '#b9d94a';
+  var b0 = T({ x: -9, y: hipY + u.T * 0.6 }), b1 = T({ x: -8, y: hipY - 3 }), t0 = T({ x: -4, y: hipY - 5 }), t1 = T({ x: kA.k.x * 0.65, y: hipY + (kA.k.y - hipY) * 0.65 - 4 });
+  limb(b0, b1, 9, col); limb(t0, t1, 8, col);
+  limb({ x: L.hx - 30, y: Y(L.hy) + 6 }, b0, 3, '#e0b83a'); limb({ x: L.hx + 30, y: Y(L.hy) + 6 }, t1, 3, '#e0b83a');
+  // 介助者（そばで見守る）
+  var cx = Math.max(150, L.hx - 95), c0 = frame(0, { lf: 10, lb: 10, tr: 3, ar: 5, al: 5, d: 70 }, u).care;
+  drawCare({ care: c0 }, function (pt) { return { x: cx - pt.x, y: GY - Math.max(pt.y, 2) }; }, -1, 'ok', false, buff, false);
+  ctx.fillStyle = '#2a7a6e'; ctx.font = 'bold ' + 12 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('リフトを ▲▼◀▶ で操作：高く上げてからベッドの上へ', 452, GY + 26);
+}
+function liftClear() {
+  var u = curU(), tm = lift.t, st = tm <= 25 ? 3 : (tm <= 45 ? 2 : 1);
+  backDmg = Math.max(0, backDmg - 15);   // リフト使用で腰を休められる
+  results[stageIdx] = { t: tm, st: st }; mode = 'clear'; held = {}; liftHeld = {}; document.body.classList.remove('lift');
+  showOv('<div class="ttl s ok">ステージクリア！</div><div class="stars">' + stars(st) + '</div><p class="sub">タイム <b>' + tm.toFixed(1) + '秒</b>　<span class="nb">リフト使用</span></p>' +
+    '<p class="note">' + u.name + 'さんを、リフトで安全にベッドへ移乗できました。</p><div class="row"><button class="big" id="bNx">次のランダムステージへ</button><button class="ghost" id="bEnd">ここで終了</button></div>',
+    function () { $('bNx').onclick = function () { stageIdx++; tries = 0; showIntro(); }; $('bEnd').onclick = showEndless; });
+  refreshUI();
+}
+/* ---------- 移乗ロボット：適応は体重100kg以下・身長140〜180cm。範囲外は15%で故障 ---------- */
+var ROBOT_TOL = 22;
+function robotInSpec(u) { return u.mass <= 100 && u.ht >= 140 && u.ht <= 180; }
+function setPadLabels(kind) {
+  var L = kind === 'robot' ? { t: '移乗ロボット操作（長押しで動く）', up: '▲ 上（持ち上げ）', down: '▼ 下（下ろす）', left: '◀ 左', right: '右 ▶', q: 'ロボットをやめる' }
+    : { t: 'リフト操作（長押しで動く）', up: '▲ 上げる', down: '▼ 下げる', left: '◀ 左へ', right: '右へ ▶', q: 'リフトをやめる' };
+  document.querySelector('#liftPad .lpt').textContent = L.t;
+  ['up', 'down', 'left', 'right'].forEach(function (k) { document.querySelector('#liftPad .lpg button[data-d="' + k + '"]').textContent = L[k]; });
+  $('liftQuit').textContent = L.q;
+}
+function robGeom(u) {
+  var ud = UD(u), lamS = 28 * RAD, hx = ud.foot * 0.8, hy = ud.stand;
+  var ch = { x: hx + 0.72 * u.T * Math.sin(lamS), y: hy + 0.72 * u.T * Math.cos(lamS) };
+  var kn = ikK({ x: hx, y: hy }, { x: ud.foot, y: 6 }, ud.th, ud.sk, -1).k;
+  return { ud: ud, hx: hx, hy: hy, padX: ch.x + 9, padY: ch.y, kneeX: kn.x + 7, kneeY: kn.y };
+}
+function robPose(u, g, s) {
+  var e = ease(s), ud = g.ud, hip = { x: lerp(0, g.hx, e), y: lerp(G.seatH, g.hy, e) };
+  var lam = lerp(4, 28, e) * RAD, d = { x: Math.sin(lam), y: Math.cos(lam) };
+  var sh = { x: hip.x + u.T * d.x, y: hip.y + u.T * d.y }, ha = lam + ud.con * 0.16;
+  var head = { x: sh.x + 15 * ud.hs * Math.sin(ha), y: sh.y + 15 * ud.hs * Math.cos(ha) };
+  var fA = { x: ud.foot, y: 6 }, fB = { x: ud.foot - 7, y: 6 };
+  var kA = ikK(hip, fA, ud.th, ud.sk, -1), kB = ikK(hip, fB, ud.th, ud.sk, -1);
+  var sh2 = { x: sh.x - 3 * d.x, y: sh.y - 3 * d.y }, armL = u.T * 0.36;
+  var hand = lerpP({ x: hip.x + 15, y: hip.y + 3 }, { x: g.padX - 2, y: g.padY + 30 }, e);
+  var uE = ik(sh2, hand, armL, armL, function (c) { return c.y; });
+  return { hip: hip, sh: sh, head: head, fA: fA, fB: fB, kA: kA.k, kB: kB.k, hand: uE.end, elbow: uE.k, sh2: sh2 };
+}
+function startRobot() {
+  var u = curU(), g = robGeom(u);
+  robot = { g: g, rx: 120, O: CX, s: 0, att: false, t: 0, done: false, broken: false, bt: 0, warn: 0, willFail: !robotInSpec(u) && Math.random() < 0.15 };
+  setPadLabels('robot'); mode = 'robot'; held = {}; liftHeld = {}; document.body.classList.add('lift');
+  toast = { txt: '移乗ロボット出動！ 適応：体重100kg以下・身長140〜180cm', t0: performance.now() };
+  refreshUI();
+}
+function drawRobotScene(now, u) {
+  var R = robot, g = R.g, ud = g.ud, rx = R.rx + (R.broken ? (Math.random() - 0.5) * 4 : 0), O = R.O, rx0 = CX - g.padX;
+  var T = function (pt) { return { x: O - pt.x, y: GY - Math.max(pt.y, 2) }; };
+  /* 目標：ベッドの座る位置 */
+  var bl = BX - 35, bw = 105; ctx.setLineDash([6, 5]); ctx.strokeStyle = '#27ae60'; ctx.lineWidth = 2.5; ctx.strokeRect(bl, GY - 100, bw, 52); ctx.setLineDash([]);
+  ctx.fillStyle = '#1f6f5c'; ctx.font = 'bold ' + 11 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ここにゆっくり下ろす', bl + bw / 2, GY - 106);
+  if (!R.att) {   // 停める位置の目印
+    var pu = 0.5 + 0.5 * Math.sin(now / 250);
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(39,174,96,' + (0.55 + 0.35 * pu) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(rx0, GY - 4); ctx.lineTo(rx0, GY - g.padY - 44); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#1f9e5a'; ctx.beginPath(); ctx.moveTo(rx0, GY - g.padY - 34); ctx.lineTo(rx0 - 7, GY - g.padY - 46); ctx.lineTo(rx0 + 7, GY - g.padY - 46); ctx.fill();
+  }
+  /* 介助者（利用者さんの後ろで見守る） */
+  var cx = Math.min(720, Math.max(450, O + 90)), c0 = frame(0, { lf: 10, lb: 10, tr: 3, ar: 5, al: 5, d: 70 }, u).care;
+  drawCare({ care: c0 }, function (pt) { return { x: cx - pt.x, y: GY - Math.max(pt.y, 2) }; }, -1, 'ok', false, buff, false);
+  /* ロボット本体（台座・支柱・膝パッド） */
+  var plateR = rx + g.padX - ud.foot + 20, kScr = rx + g.padX - g.kneeX, padSY = GY - g.padY;
+  ctx.fillStyle = '#9fb4c8'; rrect(rx - 40, GY - 8, plateR - rx + 40, 7, 3); ctx.fill();
+  ctx.fillStyle = '#eef2f5'; ctx.strokeStyle = '#b8c4ce'; ctx.lineWidth = 2; rrect(rx - 46, GY - 40, 50, 30, 9); ctx.fill(); ctx.stroke();
+  circ({ x: rx - 34, y: GY - 9 }, 9, '#4a5568'); circ({ x: rx - 34, y: GY - 9 }, 3.5, '#cbd5e0'); circ({ x: plateR - 6, y: GY - 5 }, 5, '#4a5568');
+  limb({ x: rx - 20, y: GY - 34 }, { x: rx - 12, y: padSY + 10 }, 28, '#c9d3dc'); limb({ x: rx - 20, y: GY - 34 }, { x: rx - 12, y: padSY + 10 }, 24, '#f3f6f8');
+  circ({ x: rx - 18, y: GY - 56 }, 6, R.broken && Math.floor(now / 150) % 2 ? '#e53935' : '#f06292');
+  limb({ x: rx - 12, y: GY - g.kneeY }, { x: kScr - 2, y: GY - g.kneeY }, 8, '#c9d3dc');
+  /* 利用者さん */
+  drawUser({ user: robPose(u, g, R.s) }, T, u, -1, R.broken ? 'oops' : 'ok');
+  /* 手前のパーツ（胸パッド・膝パッド・手すり） */
+  ctx.fillStyle = '#d9b98a'; ctx.strokeStyle = '#b8935f'; ctx.lineWidth = 2;
+  rrect(rx - 14, padSY - 26, 14, 52, 6); ctx.fill(); ctx.stroke(); rrect(kScr - 6, GY - g.kneeY - 16, 12, 32, 5); ctx.fill(); ctx.stroke();
+  limb({ x: rx - 12, y: padSY - 30 }, { x: rx + 8, y: padSY - 30 }, 6, '#8a8f96');
+  /* 故障エフェクト */
+  if (R.broken) {
+    var bt = R.bt;
+    for (var i = 0; i < 10; i++) { var ph = (bt * 0.7 + i * 0.13) % 1; ctx.globalAlpha = (1 - ph) * 0.6; ctx.fillStyle = i % 2 ? '#555' : '#888'; ctx.beginPath(); ctx.arc(rx - 18 + Math.sin(i * 2 + bt * 3) * 12, GY - 60 - ph * 80, 8 + ph * 14, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 2.5;
+    for (var k2 = 0; k2 < 6; k2++) { var an = Math.random() * 6.28, rr = 8 + Math.random() * 22; ctx.beginPath(); ctx.moveTo(rx - 18, GY - 56); ctx.lineTo(rx - 18 + Math.cos(an) * rr, GY - 56 + Math.sin(an) * rr); ctx.stroke(); }
+    ctx.font = 'bold ' + 30 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#d6303a';
+    ctx.strokeText('ガガガッ…故障！', 452, GY - 250); ctx.fillText('ガガガッ…故障！', 452, GY - 250);
+  }
+  if (toast && now - toast.t0 < 3200) { ctx.font = 'bold ' + 13 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#c0451a'; ctx.strokeText(toast.txt, 452, GY - 222); ctx.fillText(toast.txt, 452, GY - 222); }
+  ctx.fillStyle = '#2a7a6e'; ctx.font = 'bold ' + 12 * FS + 'px "Zen Maru Gothic",sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(!R.att ? 'ロボットを ◀▶ で動かして、利用者さんの脇へ' : (R.s < 0.95 ? '▲ で持ち上げ中…' : '◀▶ でベッドの上へ運び、▼ で下ろそう'), 452, GY + 26);
+}
+function robotClear() {
+  var u = curU(), tm = robot.t, st = tm <= 20 ? 3 : (tm <= 35 ? 2 : 1);
+  backDmg = Math.max(0, backDmg - 15);
+  results[stageIdx] = { t: tm, st: st }; mode = 'clear'; held = {}; liftHeld = {}; robot = null; document.body.classList.remove('lift');
+  showOv('<div class="ttl s ok">ステージクリア！</div><div class="stars">' + stars(st) + '</div><p class="sub">タイム <b>' + tm.toFixed(1) + '秒</b>　<span class="nb">移乗ロボット使用</span></p>' +
+    '<p class="note">' + u.name + 'さんを、移乗ロボットで安全にベッドへ移乗できました。</p><div class="row"><button class="big" id="bNx">次のランダムステージへ</button><button class="ghost" id="bEnd">ここで終了</button></div>',
+    function () { $('bNx').onclick = function () { stageIdx++; tries = 0; showIntro(); }; $('bEnd').onclick = showEndless; });
+  refreshUI();
+}
+function robotBreak() {
+  held = {}; liftHeld = {}; robot = null; document.body.classList.remove('lift');
+  failScreen('ゲームオーバー', '移乗ロボットが故障してしまいました…。この利用者さんは、ロボットの適応範囲（体重100kg以下・身長140〜180cm）の外でした。', false);
+  refreshUI();
+}
 var ctlEls = {};
 function buildControls() {
   var host = $('ctls'); host.innerHTML = '';
@@ -906,17 +1178,18 @@ function refreshUI() {
   });
   document.querySelectorAll('.ctl').forEach(function (r, i) { r.classList.toggle('sel', i === selJ); });
   var ev = evaluate(pose, u);
-  setLamp('lp0', ev.gripLevel, 'g');
+  var noHint = stageIdx >= 4;   // 5面以降はヒントを押しても灰色のまま
+  setLamp('lp0', ev.gripLevel, noHint ? null : 'g');
   [0, 1, 2].forEach(function (i) {
     var room = ev.ph[i].room;
-    setLamp('lp' + (i + 1), hintOn ? (room >= 10 ? 2 : (room >= 0 ? 1 : 0)) : 1, hintOn ? 'x' : null);
+    setLamp('lp' + (i + 1), hintOn && !noHint ? (room >= 10 ? 2 : (room >= 0 ? 1 : 0)) : 1, hintOn && !noHint ? 'x' : null);
   });
   $('chkBtn').classList.toggle('on', chkOn); $('cdots').style.display = (chkOn && mode === 'play') ? 'flex' : 'none';
   $('stageName').textContent = 'STAGE ' + (stageIdx + 1) + (stageIdx < FIXED ? ' / ' + FIXED : '  ランダム') + ' ・ TRY ' + Math.min(tries + 1, MAXTRY) + '/' + MAXTRY;
-  $('timer').textContent = mode === 'play' ? timeLeft.toFixed(1) : (mode === 'run' ? '--' : u.limit.toFixed(1));
+  $('timer').textContent = mode === 'play' ? timeLeft.toFixed(1) : (mode === 'lift' && lift ? lift.t.toFixed(1) : (mode === 'robot' && robot ? robot.t.toFixed(1) : (mode === 'run' ? '--' : u.limit.toFixed(1))));
   $('timer').classList.toggle('low', mode === 'play' && timeLeft < 15);
   $('go').disabled = mode !== 'play';
-  $('reset').disabled = mode !== 'play';
+  $('reset').disabled = !(mode === 'play' || mode === 'lift' || mode === 'robot');
   $('helpBtn').disabled = mode === 'run';
 }
 function fillInfo() {
@@ -955,7 +1228,7 @@ function openHelp() {
 $('helpBtn').onclick = openHelp;
 
 function showTitle() {
-  closeHelp(); resetStats();
+  closeHelp(); resetStats(); backDmg = 0; buff = false; itemUsed = false; lift = null; robot = null; document.body.classList.remove('lift');
   mode = 'title'; run = null; pose = Object.assign({}, START_POSE); STAGES.length = FIXED; stageIdx = 0; results = []; fillInfo(); refreshUI();
   ov.innerHTML = '<div class="tmain">移乗介助</div><button class="big" id="bStart" type="button">はじめる</button>';
   ov.classList.add('show', 'tt');
@@ -963,6 +1236,7 @@ function showTitle() {
 }
 function showIntro() {
   ensureStage(stageIdx);
+  buff = false; itemUsed = false; lift = null; robot = null; toast = null; document.body.classList.remove('lift');
   mode = 'intro'; run = null; pose = Object.assign({}, START_POSE); fillInfo(); refreshUI();
   var u = curU();
   showOv('<div class="stg">STAGE ' + (stageIdx + 1) + (stageIdx >= FIXED ? '　RANDOM' : '') + '</div><div class="ttl s">' + u.name + ' さん（' + u.age + '歳）</div>' +
@@ -978,22 +1252,32 @@ var CUT_RATE = 0.35, CUT_DUR = 2.8;
 var FXS = ['爆炎', '輝き', '竜巻', '爆発', '暗転', '雷撃', '吹雪', 'ラブリー', 'ミラクル', 'アメコミ', 'カートゥーン'];
 var FXBG = { '吹雪': '#0b1626', '暗転': '#000', 'ラブリー': '#ffb0d8', 'ミラクル': '#3b1a7a', 'アメコミ': '#ffd92e', 'カートゥーン': '#3fa7ff' };
 var FXOUT = { 'ラブリー': '#d6277f', 'ミラクル': '#4a1f9e', 'カートゥーン': '#0a3d7a' };
-var WZG = ['キラキラハートシャワー', 'ラブリースターブレイク', 'ミラクルフラワーストーム', 'スイートリボンスパイラル', 'ハッピーレインボーキッス', 'ドリームムーンシャイン', 'ピュアティアラバースト', '愛光乙女閃', '桜花乙女乱舞', '煌星乙女舞'];
+/* 女の子ヒーロー風：パーツをバラバラにして、ランダムに組み合わせる（頭 ＋ 中 ＋ 技 ＋ 介助技） */
+var WZP = {
+  a: ['キラキラ', 'ラブリー', 'ミラクル', 'スイート', 'ハッピー', 'ドリーム', 'ピュア', 'プリティ', 'マジカル', 'ふわふわ', 'ときめき', 'きらめき', 'ロイヤル', 'シャイニング', 'キュート', '愛光', '桜花', '煌星', '乙女'],
+  b: ['ハート', 'スター', 'フラワー', 'リボン', 'レインボー', 'ムーン', 'ティアラ', 'ユニコーン', 'エンジェル', 'ハニー', 'ストロベリー', 'パール', 'フェアリー', 'クローバー', 'サクラ', 'ダイヤ', '虹色', '天使', '星屑', '月光'],
+  c: ['シャワー', 'ブレイク', 'ストーム', 'スパイラル', 'キッス', 'シャイン', 'バースト', 'ダンス', 'ラッシュ', 'パンチ', 'キック', 'フィニッシュ', 'ステップ', 'ウィング', '乱舞', '閃', '舞', '撃'],
+  w: ['リフト', '膝固定', 'ボディ', 'スライディング', 'ロック', 'トランス', 'アプローチ']
+};
+function girlWaza() {
+  var pk = function (k) { var arr = WZP[k]; return arr[Math.floor(Math.random() * arr.length)]; }, r = Math.random();
+  return r < 0.2 ? pk('a') + pk('b') + pk('c') : (r < 0.45 ? pk('a') + pk('w') + pk('c') : (r < 0.7 ? pk('a') + pk('b') + pk('w') : (r < 0.9 ? pk('b') + pk('w') + pk('c') : pk('a') + pk('w'))));
+}
 var FXC = { '爆炎': '#ff7a1a', '輝き': '#ffe27a', '竜巻': '#8fe3ff', '爆発': '#ff4d3a', '暗転': '#b36bff', '雷撃': '#fff36b', '吹雪': '#cfeaff', 'ラブリー': '#ff2f94', 'ミラクル': '#ffd95a', 'アメコミ': '#ff3b2f', 'カートゥーン': '#ffe23d' };
 var WZK = {
   a: ['蒼龍', '白虎', '朱雀', '玄武', '獅子', '鳳凰', '麒麟', '修羅', '羅刹', '覇王', '邪鬼', '烈火', '暗黒', '神速', '極楽', '魁'],
-  b: ['流星', '昇龍', '極光', '爆炎', '烈風', '雷鳴', '紅蓮', '無双', '疾風', '天地', '千年', '螺旋', '大車輪', '百裂', '金剛', '不動'],
+  b: ['流星', '昇龍', '極光', '爆炎', '烈風', '雷鳴', '紅蓮', '無双', '疾風', '天地', '千年', '螺旋', '大車輪', '百裂', '金剛', '不動', '膝固定'],
   c: ['拳', '脚', '斬', '破', '砲', '陣', '覇', '閃', '掌', '撃', '殺', '葬']
 };
 var WZT = {
   a: ['ギャラクシー', 'クリムゾン', 'ファントム', 'ブレイジング', 'ライトニング', 'ダークネス', 'ミラージュ', 'サイクロン', 'ヴォルテックス', 'ドラゴニック', 'ゴッド', 'ネオ'],
   b: ['ストーム', 'インパクト', 'エクスプロージョン', 'スラッシュ', 'ライジング', 'クラッシュ', 'ノヴァ', 'フォース', 'ストライク', 'バースト', 'サンダー', 'カノン'],
-  c: ['ブレイク', 'ナックル', 'キック', 'ハリケーン', 'ブレード', 'ドライブ', 'レイジ', 'フィニッシュ']
+  c: ['ブレイク', 'ナックル', 'キック', 'ハリケーン', 'ブレード', 'ドライブ', 'レイジ', 'フィニッシュ', 'リフト', 'ボディ', 'スライディング', 'ロック', 'トランス', 'アプローチ']
 };
 /* 足（前後）・体の傾き・立ち位置・両腕の角度から語を選ぶ（一部はランダムで入れ替わる） */
 function genWaza(p) {
   if (Math.random() < 0.3) {
-    var gn = WZG[Math.floor(Math.random() * WZG.length)], lv = ['ラブリー', 'ミラクル'];
+    var gn = girlWaza(), lv = ['ラブリー', 'ミラクル'];
     return { name: gn, kanji: !/[ァ-ヶ]/.test(gn), fx: Math.random() < 0.6 ? lv[Math.floor(Math.random() * 2)] : FXS[Math.floor(Math.random() * FXS.length)] };
   }
   var kanji = Math.random() < 0.5, P = kanji ? WZK : WZT;
@@ -1138,16 +1422,26 @@ function drawCut(r, now) {
 function startRun() {
   if (mode !== 'play') return;
   var u = curU();
-  var sim = simulate(pose, u);
+  var sim = simulate(pose, u, buff), gik = null;
+  if (stageIdx >= FIXED) {
+    /* 裏ステータス「腰痛」：無理な体勢（お手本より腰負荷が大きい）×利用者さんの体重 でダメージが蓄積。一定量を超えると確率でぎっくり腰 */
+    var li = lumbarLI(pose, u, sim.ev.kbLv).LI, ratio = li / refInfo(u).LI;
+    /* 体を前に傾けるほど（0〜75°）腰痛ダメージが増え、ぎっくり腰の確率も上がる */
+    var fw = cl((pose.tr - 15) / 60), bk = cl(-pose.tr / 15), bf = buff ? 0.3 : 1;   // fw：15°を超えた前傾の度合い／bk：反り（後ろ）の度合い
+    backDmg += (effMass(u.mass) / 60) * (2 + 12 * cl((ratio - 1.05) / 1.0) + 12 * Math.pow(fw, 1.2) + 8 * bk) * bf;
+    var gb = backDmg >= BACK_T ? Math.min(0.7, 0.12 + (backDmg - BACK_T) / 120) : 0;
+    var gp = Math.min(0.9, gb * (1 + fw + 0.5 * bk) + (0.3 * fw + 0.2 * bk) * bf);
+    if (Math.random() < gp) gik = { t: 2.4 + Math.random() * 3.2, hit: null, dt: 0 };
+  }
   var wz = genWaza(pose), cut = Math.random() < CUT_RATE;
   stats.waza++; if (cut) stats.cut++;
   var nm = stats.names[wz.name] || (stats.names[wz.name] = { c: 0, last: 0 }); nm.c++; nm.last = ++stats.seq;
-  run = { p: Object.assign({}, pose), sim: sim, t: 0, freeze: null, done: false, adj: elapsed, waza: wz, cut: cut, cutT: cut ? 0 : CUT_DUR };
+  run = { p: Object.assign({}, pose), sim: sim, t: 0, freeze: null, done: false, adj: elapsed, waza: wz, cut: cut, cutT: cut ? 0 : CUT_DUR, gik: gik };
   mode = 'run'; held = {}; showPage(0); refreshUI();
 }
 /* ---------- スコア＆レーダーチャート ---------- */
 var AXES = [
-  { n: '速度', k: 1.5 }, { n: 'ポジショニング', k: 2.0 }, { n: '安定感', k: 2.5 }, { n: 'テクニカル', k: 1.5 }, { n: '腰痛予防', k: 2.5 }
+  { n: '速度', k: 1.0 }, { n: 'ポジショニング', k: 1.5 }, { n: '安定感', k: 3.0 }, { n: 'テクニカル', k: 1.5 }, { n: '腰痛予防', k: 3.0 }
 ];
 var AXTIP = [
   '調整に時間がかかりました。手の色を緑に→足幅→立ち位置の順で合わせると早くなります。',
@@ -1158,21 +1452,22 @@ var AXTIP = [
 ];
 function scoreReport(r, u) {
   var p = r.p, sim = r.sim, ev = sim.ev, fail = !!sim.fail, tm = r.adj;
-  var ref = u._ref || (u._ref = bestPose(u)), sq = function (x) { return x * x; };
+  var ri = refInfo(u), ref = ri.p, sq = function (x) { return x * x; };
   var sp = tm <= u.star[0] ? 100 : (tm <= u.star[1] ? 100 - 40 * (tm - u.star[0]) / (u.star[1] - u.star[0]) : Math.max(10, 60 - 50 * (tm - u.star[1]) / Math.max(1, u.limit - u.star[1])));
   var dev = ref ? Math.sqrt((sq((p.lf - ref.lf) / 30) + sq((p.lb - ref.lb) / 30) + sq((p.tr - ref.tr) / 25) + sq((p.d - ref.d) / 30)) / 4) : 0.5;
   var pos = cl(100 * (1 - dev / 1.2), 0, 100);
   var room = Math.min(ev.ph[0].room, ev.ph[1].room, ev.ph[2].room);
   var e = Math.max(ev.eW, ev.eS) / ev.tol;
-  var stab = cl(room / 15) * 40 + cl((1.2 - e) / 0.6) * 30 + cl(1 - (p.tr - 10) / 40) * 30;
+  var width = ev.c.fb - ev.c.ff;   // 足幅（支持基底面の広さ）
+  var stab = cl(room / 15) * 35 + cl((width - 20) / 45) * 20 + cl((1.2 - e) / 0.6) * 25 + cl(1 - (p.tr - 10) / 40) * 20;
   var ease = fail ? 0 : cl(room / 12);
   var tech = ease * (30 + 70 * cl(dev / 0.6));
   var avg = (p.lf + p.lb) / 2;
-  /* 腰痛予防：腰に負荷がかからない「持ち方」ほど高得点。腰（股関節）から手までの水平距離×利用者さんの重さ＝腰のモーメントを、お手本と比べる */
-  var armD = function (q) { var c = carePose(q); return Math.abs((c.hr.x + c.hl.x) / 2); };
-  var um = effMass(u.mass), Lp = um * armD(p), Lr = ref ? um * armD(ref) : Lp;
-  var hold = cl(1 - (Lp - Lr) / (0.6 * Lr + 1)) * (0.6 + 0.4 * cl((1.2 - e) / 0.6)) * 50;
-  var back = hold + cl(1 - (p.tr - 10) / 40) * 25 + cl((avg - 5) / 20) * 15 + (ev.kbLv === 2 ? 10 : (ev.kbLv === 1 ? 6 : 0));
+  /* 腰痛予防（論文ベース）：腰負荷指数LI（NIOSH改訂式：水平距離・高さ・体幹前傾・荷重）をお手本と比べる35点＋絶対評価15点（LI≦1が許容／Waters 2007）、
+     体幹前傾15点（Marras 1999：前傾・モーメントが腰椎負荷を増やす）、膝を曲げて腰を落とす15点、接点の確実さ10点（急な動きを避ける）、膝ブロック10点 */
+  var li = lumbarLI(p, u, ev.kbLv).LI;
+  var rel = cl(1 - (li - ri.LI) / (0.8 * ri.LI + 0.5)), abs = cl(1 - (li - 1) / 2);
+  var back = rel * 35 + abs * 15 + cl(1 - (p.tr - 10) / 40) * 15 + cl((avg - 5) / 20) * 15 + cl((1.2 - e) / 0.6) * 10 + (ev.kbLv === 2 ? 10 : (ev.kbLv === 1 ? 6 : 0));
   var v = [sp, pos, stab, tech, back].map(function (x) { return Math.round(cl(x, 0, 100)); });
   var total = 0; v.forEach(function (x, i) { total += x * AXES[i].k; });
   total = Math.round(total);
@@ -1265,7 +1560,7 @@ function endRun() {
     var last = stageIdx === FIXED - 1;
     showOv('<div class="ttl s ok">ステージクリア！</div><div class="stars">' + stars(st) + '</div><p class="sub">タイム <b>' + tm.toFixed(1) + '秒</b>' + (nb ? '　<span class="nb">ベスト更新！</span>' : '') + '</p>' +
       '<p class="note">' + u.name + 'さんは、ゆっくりベッドに座れました。</p>' +
-      '<button class="ghost" id="bSc" type="button" aria-expanded="false" aria-controls="scAcc">スコア表示 ▼</button><div id="scAcc">' + reportHtml(run, u) + '</div>' +
+      '<button class="ghost" id="bSc" type="button" aria-expanded="false" aria-controls="scAcc">スコア表示 ▼</button><div id="scAcc">' + reportHtml(run, u, { noTip: true }) + '</div>' +
       (endless ? '<div class="row"><button class="big" id="bNx">次のランダムステージへ</button><button class="ghost" id="bEnd">ここで終了</button></div>' : '<button class="big" id="bNx">' + (last ? '結果を見る' : '次のステージへ') + '</button>'),
       function () {
         wireAcc();
@@ -1284,7 +1579,17 @@ function showFinal() {
   var rows = rs.map(function (r, i) { return '<tr><td>' + STAGES[i].name + '</td><td>' + r.t.toFixed(1) + '秒</td><td class="st">' + stars(r.st) + '</td></tr>'; }).join('');
   showOv('<div class="ttl s ok">全ステージクリア！</div><div class="rank">' + rank + '</div><p class="sub">合計タイム <b>' + tot.toFixed(1) + '秒</b>　★ ' + ss + ' / 18' + (nb ? '　<span class="nb">自己ベスト！</span>' : '') + '</p>' +
     '<table class="tb">' + rows + '</table><div class="row"><button class="big" id="bRn">ランダムステージに挑戦（7面〜）</button><button class="ghost" id="bAg">もう一度あそぶ</button></div>',
-    function () { $('bAg').onclick = showTitle; $('bRn').onclick = function () { stageIdx = FIXED; tries = 0; showIntro(); }; });
+    function () { $('bAg').onclick = showTitle; $('bRn').onclick = function () { backDmg = 0; stageIdx = FIXED; tries = 0; showIntro(); }; });
+}
+function showGikkuri() {
+  mode = 'final'; held = {}; stats.fails++;
+  var rs = results.slice(FIXED), reached = FIXED + rs.length, bt = 0; try { bt = parseInt(localStorage.getItem('ido-best-endless'), 10) || 0; } catch (e) {}
+  var nb = reached > bt; if (nb) { try { localStorage.setItem('ido-best-endless', String(reached)); } catch (e) {} }
+  showOv('<div class="ttl s bad">ぎっくり腰！ ゲームオーバー</div><p class="sub">無理な体勢での介助が積み重なり、腰が限界を超えてしまいました…</p>' +
+    '<div class="rank">' + reached + '</div><p class="sub">面までクリア' + (nb ? '　<span class="nb">自己ベスト！</span>' : '') + '</p>' +
+    '<p class="hint">💡 重い利用者さんは、体を近づけて背筋を伸ばし、膝を曲げて介助を。無理なときは「リフト」を使おう。</p><div class="row"><button class="big" id="bSm">スコア表示</button><button class="ghost" id="bAg">タイトルへ</button></div>',
+    function () { $('bSm').onclick = showSummary; $('bAg').onclick = showTitle; });
+  refreshUI();
 }
 function showEndless() {
   mode = 'final';
@@ -1319,12 +1624,59 @@ function loop(now) {
     elapsed += dt; timeLeft -= dt;
     if (timeLeft <= 0) { timeLeft = 0; timeUp(); }
     refreshUI();
+  } else if (mode === 'lift' && lift) {
+    var uu = curU(), ud0 = UD(uu), rope = liftRope(uu), Lb = BX - 40;
+    var vx = (liftHeld.right ? 1 : 0) - (liftHeld.left ? 1 : 0), vy = (liftHeld.up ? 1 : 0) - (liftHeld.down ? 1 : 0);
+    lift.t += dt;
+    var nx = cl(lift.hx + vx * 85 * dt, 250, 640), ny = cl(lift.hy + vy * 55 * dt, 40, RAIL - 24);
+    var hipY = ny - rope, minY = nx > Lb - 12 ? 52 : (Math.abs(nx - CX) < 34 ? 54 : ud0.sk * 0.85 + 6);
+    if (hipY < minY) { ny = minY + rope; hipY = minY; }
+    if (nx > Lb - 12 && lift.hx <= Lb - 12 && hipY < 62) nx = lift.hx;      // 低いままではベッドの縁に当たって進めない
+    lift.hx = nx; lift.hy = ny;
+    var okL = nx >= BX - 35 && nx <= BX + 70 && hipY <= 57;
+    lift.hold = okL ? lift.hold + dt : 0;
+    if (lift.hold > 0.6 && !lift.done) { lift.done = true; liftClear(); }
+    refreshUI();
+  } else if (mode === 'robot' && robot) {
+    var Rb = robot, gg = Rb.g, nowT = performance.now();
+    var vxr = (liftHeld.right ? 1 : 0) - (liftHeld.left ? 1 : 0), upk = liftHeld.up, dnk = liftHeld.down, rx0 = CX - gg.padX;
+    var warn = function (txt) { if (nowT - Rb.warn > 2600) { Rb.warn = nowT; toast = { txt: txt, t0: nowT }; } };
+    Rb.t += dt;
+    if (Rb.broken) { Rb.bt += dt; if (Rb.bt > 2.4 && !Rb.done) { Rb.done = true; robotBreak(); } }
+    else {
+      if (upk && !dnk) {
+        if (!Rb.att) { if (Math.abs(Rb.rx - rx0) <= ROBOT_TOL) Rb.att = true; else warn('ロボットを利用者さんの脇（緑の目印）まで動かそう'); }
+        if (Rb.att) Rb.s = Math.min(1, Rb.s + 0.4 * dt);
+      } else if (dnk && !upk && Rb.att) {
+        var Ox = Rb.rx + gg.padX, overBed = Ox >= BX - 35 && Ox <= BX + 70, overChair = Math.abs(Ox - CX) <= ROBOT_TOL + 8;
+        var flr = (overBed || overChair) ? 0 : 0.35;
+        if (Rb.s > flr) Rb.s = Math.max(flr, Rb.s - 0.4 * dt);
+        if (Rb.s <= 0) { if (overBed) { Rb.done = true; robotClear(); } else if (overChair) Rb.att = false; }
+      }
+      if (vxr) {
+        if (Rb.att && Rb.s < 0.95) warn('先に ▲ で利用者さんを持ち上げよう');
+        else { var mx = Rb.rx + vxr * 80 * dt; mx = Rb.att ? Math.min(mx, BX + 75 - gg.padX) : Math.min(mx, rx0 + 30); Rb.rx = cl(mx, 100, 560); }
+      }
+      if (Rb.willFail && Rb.s > 0.5 && !Rb.done) { Rb.broken = true; Rb.bt = 0; }
+      var tgtO = Rb.att ? Rb.rx + gg.padX : CX;
+      if (Rb.att && Rb.s >= 0.9) Rb.O = tgtO; else Rb.O += (tgtO - Rb.O) * Math.min(1, dt * 10);
+    }
+    refreshUI();
   } else if (mode === 'run' && run) {
-    if (run.cutT < CUT_DUR) run.cutT += dt; else run.t += dt;
-    var f = run.sim.fail;
-    if (f && run.freeze === null && run.t >= f.t) run.freeze = f.t;
-    if (f && run.t >= f.t + 2.0 && !run.done) { run.done = true; endRun(); }
-    if (!f && run.t >= RUN_TOTAL + 0.5 && !run.done) { run.done = true; endRun(); }
+    var gk = run.gik;
+    if (gk && gk.hit !== null) {
+      gk.dt += dt;
+      if (gk.dt > 1.8 && !run.done) { run.done = true; showGikkuri(); }
+    } else {
+      if (run.cutT < CUT_DUR) run.cutT += dt; else run.t += dt;
+      var f = run.sim.fail;
+      if (gk && run.cutT >= CUT_DUR && run.t >= gk.t && (!f || gk.t < f.t)) gk.hit = run.t;
+      else {
+        if (f && run.freeze === null && run.t >= f.t) run.freeze = f.t;
+        if (f && run.t >= f.t + 2.0 && !run.done) { run.done = true; endRun(); }
+        if (!f && run.t >= RUN_TOTAL + 0.5 && !run.done) { run.done = true; endRun(); }
+      }
+    }
   }
   $('cv').parentNode.classList.toggle('intitle', mode === 'title');
   document.querySelector('.app').classList.toggle('intitle', mode === 'title');
@@ -1336,23 +1688,47 @@ function loop(now) {
 function showPage() {}
 
 /* ---------- 入力 ---------- */
+var LKEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 window.addEventListener('keydown', function (e) {
   if (helpOpen) return;
+  if ((mode === 'lift' || mode === 'robot') && LKEY[e.key]) { e.preventDefault(); liftHeld[LKEY[e.key]] = true; return; }
   if (e.key >= '1' && e.key <= '6') { selJ = +e.key - 1; refreshUI(); return; }
   if (mode !== 'play') return;
   if (e.key === 'Enter') { startRun(); return; }
   var d = (e.key === 'ArrowRight' || e.key === 'ArrowUp') ? 1 : ((e.key === 'ArrowLeft' || e.key === 'ArrowDown') ? -1 : 0);
   if (d) { e.preventDefault(); if (!keyHeld[e.key]) keyHeld[e.key] = { d: d, t0: performance.now() }; }
 });
-window.addEventListener('keyup', function (e) { delete keyHeld[e.key]; });
-window.addEventListener('blur', function () { held = {}; keyHeld = {}; });
+window.addEventListener('keyup', function (e) { delete keyHeld[e.key]; if (LKEY[e.key]) delete liftHeld[LKEY[e.key]]; });
+window.addEventListener('blur', function () { releaseAll(); });
 $('go').onclick = startRun;
-$('reset').onclick = function () { pose = Object.assign({}, START_POSE); refreshUI(); };
+cv.addEventListener('pointerdown', function (e) {
+  if (mode !== 'play' || helpOpen) return; var u = curU(); if (!u.item || itemUsed) return;
+  var r = cv.getBoundingClientRect(), wx = VX + (e.clientX - r.left) * VW / r.width, wy = VOFF + (e.clientY - r.top) * VH / r.height, P = ITEM_POS[u.item];
+  if (Math.hypot(wx - P.x, wy - P.y) <= 46) takeItem(u.item);
+});
+document.querySelectorAll('#liftPad .lpg button').forEach(function (b) {
+  b.addEventListener('pointerdown', function (e) { e.preventDefault(); liftHeld[b.dataset.d] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+  var up = function () { delete liftHeld[b.dataset.d]; b.classList.remove('on'); };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+});
+$('liftQuit').onclick = function () { lift = null; robot = null; liftHeld = {}; document.body.classList.remove('lift'); mode = 'play'; refreshUI(); };
+/* 押しっぱなしの解除：スマホで範囲選択などが起きてpointerupが届かなくなったときの保険 */
+function releaseAll() {
+  held = {}; keyHeld = {}; liftHeld = {};
+  document.querySelectorAll('.cb button.on, #liftPad .lpg button.on').forEach(function (b) { b.classList.remove('on'); });
+}
+['pointerup', 'pointercancel'].forEach(function (ev) {
+  window.addEventListener(ev, function (e) { if (held[e.pointerId]) { delete held[e.pointerId]; } document.querySelectorAll('.cb button.on, #liftPad .lpg button.on').forEach(function (b) { if (!Object.keys(held).length) b.classList.remove('on'); }); if (!Object.keys(held).length) liftHeld = {}; });
+});
+document.addEventListener('visibilitychange', function () { if (document.hidden) releaseAll(); });
+['selectstart', 'dragstart'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && e.target.closest('#ctls, .act, #liftPad')) e.preventDefault(); }); });
+$('reset').onclick = function () { releaseAll(); if (mode === 'play') pose = Object.assign({}, START_POSE); refreshUI(); };
 
 
 buildControls(); fillInfo(); refreshUI(); showTitle();
 requestAnimationFrame(loop);
-window.__game = { scoreReport: scoreReport, simulate: simulate, STAGES: STAGES, setPose: function (p) { Object.assign(pose, p); }, getRun: function () { return run; } };
+window.__game = { genWaza: genWaza, lumbarLI: lumbarLI, refInfo: refInfo, setBack: function (v) { backDmg = v; }, getBack: function () { return backDmg; }, solveCheck: solveCheck, genStage: genStage, goRandom: function () { stageIdx = FIXED; tries = 0; showIntro(); }, takeItem: takeItem, getLift: function () { return lift; }, getMode: function () { return mode; }, scoreReport: scoreReport, simulate: simulate, STAGES: STAGES, setPose: function (p) { Object.assign(pose, p); }, getRun: function () { return run; }, getRobot: function () { return robot; } };
 })();
 
 </script>
