@@ -1088,7 +1088,7 @@ function robPose(u, g, s) {
 }
 function startRobot() {
   var u = curU(), g = robGeom(u);
-  robot = { g: g, rx: 120, O: CX, s: 0, att: false, t: 0, done: false, broken: false, bt: 0, warn: 0, willFail: !robotInSpec(u) && Math.random() < 0.15 };
+  robot = { g: g, rx: 190, O: CX, s: 0, att: false, t: 0, done: false, broken: false, bt: 0, warn: 0, willFail: !robotInSpec(u) && Math.random() < 0.15 };
   setPadLabels('robot'); mode = 'robot'; held = {}; liftHeld = {}; document.body.classList.add('lift');
   toast = { txt: '移乗ロボット出動！ 適応：体重100kg以下・身長140〜180cm', t0: performance.now() };
   refreshUI();
@@ -1105,8 +1105,8 @@ function drawRobotScene(now, u) {
     ctx.fillStyle = '#1f9e5a'; ctx.beginPath(); ctx.moveTo(rx0, GY - g.padY - 34); ctx.lineTo(rx0 - 7, GY - g.padY - 46); ctx.lineTo(rx0 + 7, GY - g.padY - 46); ctx.fill();
   }
   /* 介助者（利用者さんの後ろで見守る） */
-  var cx = Math.min(720, Math.max(450, O + 90)), c0 = frame(0, { lf: 10, lb: 10, tr: 3, ar: 5, al: 5, d: 70 }, u).care;
-  drawCare({ care: c0 }, function (pt) { return { x: cx - pt.x, y: GY - Math.max(pt.y, 2) }; }, -1, 'ok', false, buff, false);
+  var cx = Math.max(VX + 28, rx - 82), c0 = frame(0, { lf: 10, lb: 10, tr: 3, ar: 5, al: 5, d: 70 }, u).care;   // 介助者はロボットの左側に付き添う
+  drawCare({ care: c0 }, function (pt) { return { x: cx + pt.x, y: GY - Math.max(pt.y, 2) }; }, 1, 'ok', false, buff, false);
   /* ロボット本体（台座・支柱・膝パッド） */
   var plateR = rx + g.padX - ud.foot + 20, kScr = rx + g.padX - g.kneeX, padSY = GY - g.padY;
   ctx.fillStyle = '#9fb4c8'; rrect(rx - 40, GY - 8, plateR - rx + 40, 7, 3); ctx.fill();
@@ -1119,7 +1119,9 @@ function drawRobotScene(now, u) {
   drawUser({ user: robPose(u, g, R.s) }, T, u, -1, R.broken ? 'oops' : 'ok');
   /* 手前のパーツ（胸パッド・膝パッド・手すり） */
   ctx.fillStyle = '#d9b98a'; ctx.strokeStyle = '#b8935f'; ctx.lineWidth = 2;
-  rrect(rx - 14, padSY - 26, 14, 52, 6); ctx.fill(); ctx.stroke(); rrect(kScr - 6, GY - g.kneeY - 16, 12, 32, 5); ctx.fill(); ctx.stroke();
+  var pa = R.att ? Math.min(1, R.s / 0.25) : 0, pcx = rx - 6, pcy = padSY + 4 * pa;   // 上ボタンで縦のアームが横に倒れ、脇を支える
+  ctx.save(); ctx.translate(pcx, pcy); ctx.rotate(-pa * Math.PI / 2); rrect(-7, -26, 14, 52, 6); ctx.fill(); ctx.stroke(); ctx.restore();
+  rrect(kScr - 6, GY - g.kneeY - 16, 12, 32, 5); ctx.fill(); ctx.stroke();
   limb({ x: rx - 12, y: padSY - 30 }, { x: rx + 8, y: padSY - 30 }, 6, '#8a8f96');
   /* 故障エフェクト */
   if (R.broken) {
