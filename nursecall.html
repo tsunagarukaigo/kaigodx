@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ナースコール マニア</title>
+<meta name="claude:search" content="老人ホーム4階建てを舞台にしたリズム音楽ゲーム。オリジナル曲のベースに合わせて鳴るナースコールを、4つの受話器ボタンでタイミングよく取る。音ゲー、ナースコール。">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#dfeae6;--ink:#1d3b3a;--panel:#f7faf8;--line:#9db5ae}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10201f;--ink:#e3f1ec;--panel:#1a302e;--line:#3d5a55}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10201f;--ink:#e3f1ec;--panel:#1a302e;--line:#3d5a55}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",Meiryo,sans-serif;user-select:none;-webkit-user-select:none}
+main{max-width:720px;margin:auto;padding:8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:clamp(17px,4.5vw,26px);margin:4px 0}
+.hud{display:flex;gap:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.stage{position:relative}
+canvas{width:100%;display:block;border-radius:10px;border:2px solid var(--line)}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:color-mix(in srgb,var(--panel) 94%,transparent);border-radius:10px;text-align:center;padding:10px;font-size:14px;overflow:auto}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font-size:22px}.ov p{margin:0;line-height:1.6}
+.go{font:inherit;font-weight:800;font-size:17px;background:#d9412f;color:#fff;border:0;border-radius:30px;padding:10px 32px;cursor:pointer}
+.pads{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.pad{touch-action:none;cursor:pointer;background:var(--panel);border:3px solid var(--c);border-radius:14px;padding:4px;color:var(--ink);font:inherit;font-weight:800}
+.pad svg{width:100%;max-height:110px;display:block}
+.pad.on{background:var(--c);transform:translateY(3px)}
+.pad.on .hs{transform:translateY(-6px) rotate(-8deg)}
+.hs{transform-origin:50% 50%;transition:transform .06s}
+.lamp{fill:#7b8784}.pad.call .lamp{fill:#ff3b25;animation:bl .25s steps(2) infinite}
+@keyframes bl{50%{fill:#ffd0c8}}
+label{font-size:12px;display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px}
+.full{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:calc(12px + env(safe-area-inset-top,0px)) 0 calc(12px + env(safe-area-inset-bottom,0px));background:#233a5e;color:#fff;text-align:center;overflow:auto;font-size:13px}
+.full[hidden]{display:none}
+.full svg{width:min(90vw,420px);max-height:42vh;flex:none}
+.logo{font-size:clamp(38px,12vw,76px);line-height:1.15;font-weight:900;color:#fff;text-shadow:0 5px 0 #d9412f;margin:0}
+.blink{animation:bk .8s steps(2) infinite}@keyframes bk{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.blink{animation:none}}
+#car{display:flex;gap:12px;width:min(100%,420px);flex:none;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 40px;scrollbar-width:none}
+.card{flex:0 0 100%;scroll-snap-align:center;background:#f7faf8;color:#1d3b3a;border-radius:18px;padding:22px 10px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.card b{font-size:19px}.stars{font-size:30px;color:#e59b00;letter-spacing:4px}
+.arrow{font:inherit;background:none;color:#fff;border:1px solid #fff;border-radius:20px;padding:6px 14px;margin:0 8px;cursor:pointer}
+.pads.eight .pad:nth-child(-n+4){order:2}.pads.eight .pad:nth-child(n+5){order:1}.pads.eight svg{max-height:64px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>ナースコール マニア</h1><div class="hud"><span>得点 <b id="sc">0</b></span><span>連続 <b id="cb">0</b></span></div></header>
+<div class="stage">
+<canvas id="cv" width="640" height="470" aria-label="老人ホーム4階建ての断面図"></canvas>
+<div class="ov" id="ov" hidden>
+<h2></h2>
+<p></p>
+<p></p>
+<button class="go" id="start">曲を選ぶ</button>
+<p id="best"></p>
+</div>
+</div>
+<div class="pads" id="pads"></div>
+<section class="full" id="title">
+<h1 class="logo">ナースコール<br>マニア</h1>
+<svg viewBox="0 0 300 200" role="img" aria-label="鳴っているナースコール親機と呼出ボタン">
+<rect x="30" y="20" width="150" height="170" rx="14" fill="#eef1ee" stroke="#8b9491" stroke-width="3"/>
+<rect x="96" y="36" width="70" height="38" rx="4" fill="#b9dccb"/><text x="131" y="60" text-anchor="middle" font-size="16" font-weight="bold" fill="#173b2c">301 呼出</text>
+<g fill="#9aa6a2"><circle cx="105" cy="100" r="8"/><circle cx="131" cy="100" r="8"/><circle cx="157" cy="100" r="8"/><circle cx="105" cy="126" r="8"/><circle cx="131" cy="126" r="8"/><circle cx="157" cy="126" r="8"/></g>
+<circle class="blink" cx="131" cy="164" r="12" fill="#ff3b25"/>
+<path d="M45 35q0-8 17-8t17 8v22l-10 8v80l10 8v22q0 8-17 8t-17-8q8-70 0-140z" fill="#fff" stroke="#5f6b68" stroke-width="3"/>
+<path d="M232 150c0 50 60 0 50 48" fill="none" stroke="#d8d8d0" stroke-width="5"/>
+<rect x="220" y="54" width="24" height="22" rx="8" fill="#e8341f"/><rect x="210" y="70" width="44" height="84" rx="20" fill="#fff" stroke="#8b9491" stroke-width="3"/><rect x="211" y="100" width="42" height="14" fill="#e5662f"/>
+<g class="blink" fill="none" stroke="#ffe27a" stroke-width="5" stroke-linecap="round"><path d="M204 62q-10-16 2-30M260 62q10-16-2-30M190 70q-14-28 2-52M274 70q14-28-2-52"/></g>
+</svg>
+<button class="go" id="tap">スタート</button>
+</section>
+<section class="full" id="sel" hidden>
+<h2>曲を選んでください</h2>
+<div id="car"></div>
+<div><button class="arrow" id="prev" aria-label="前の曲">◀</button> 左右にスワイプ <button class="arrow" id="next" aria-label="次の曲">▶</button></div>
+<p>コールの瞬間に、同じ階の受話器を押します<br>キーボード：1階 D／2階 F／3階 J／4階 K（音が出ます）<br>最強モード：1〜4階 A S D F／5〜8階 J K L ;</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
+const COL4=['#e5662f','#d9a300','#1f9d6b','#2f7fd0'],COL8=['#d93a3a','#e5662f','#d9a300','#6f9e1e','#1f9d6b','#1795a8','#2f7fd0','#8a55c4'];
+let COL=COL4,KEYS=['d','f','j','k'],N=4,fh=100,k=1;
+// メヌエット ト長調（ペツォールト）。1小節=8分音符6個、小文字は低め・大文字は高め
+const MN='D-gabc D-g-g- E-cDEF G-g-g- c-Dcba b-cbag f-gabg a----- D-gabc D-g-g- E-cDEF G-g-g- c-Dcba b-cbag a-bagf g----- B-GABG A-DEFD G-EFGD C-bCa- abCDEF G-F-E- F-a-C- D----- D-gfg- E-gfg- D-c-b- agfga- defgab c-b-a- bDg-f- g-----'.split(' ');
+const MB=[43,47,48,47,45,43,50,50,43,47,48,47,45,50,50,43,43,42,40,45,45,47,50,50,47,48,47,50,50,45,50,43];
+const PITCH={d:62,e:64,f:66,g:67,a:69,b:71,c:72,C:73,D:74,E:76,F:78,G:79,A:81,B:83};
+const LANE={d:0,e:0,f:0,g:1,a:2,b:3,c:4,C:4,D:5,E:6,F:6,G:7,A:7,B:7};
+const hz=m=>440*2**((m-69)/12);
+function setLanes(n){
+ N=n;fh=n==8?65:100;k=n==8?.65:1;cv.height=70+n*fh;
+ COL=n==8?COL8:COL4;KEYS=n==8?['a','s','d','f','j','k','l',';']:['d','f','j','k'];
+ $('pads').classList.toggle('eight',n==8);makePads();
+}
+const BASS=[65.41,87.31,98,110];                    // C F G A
+const CALL=[[523,659],[698,880],[784,988],[880,1319]]; // 各階の呼出音
+const HIT=130;
+let E,LEAD=2.6,S,si=-1;
+const A=['0...0...','3...3...','1...1...','2...2.2.','0...0.2.','3...3.1.','1...1.3.','2..2..1.'];
+const B=['1...2...','2.2.3...','3..3..0.','0.0.2.3.','1..1..2.','2.2.1.3.','3.2.1.0.','2...2.22'];
+const C=['0..2..3.','3..1..3.','1.1.3.0.','2..1..2.','0.2.3.2.','3.3.1.1.','1..3..2.','2.1.2.3.'];
+// 各小節は8分音符×8。数字は階(0=1F)、先頭の数字がコードになる
+const P=['0.......','3...3...','1.......','2...2...','0...0...','3.......','1...1...','2...2...'];
+const Q=['0...2...','1...3...','2.......','0...0...','3...1...','1...2...','2...3...','0.......'];
+const R=['0...1...','2...3...','3...2...','1...0...','0.....2.','3.....1.','1...1...','2...2.2.'];
+const T=['0...2.3.','3...1...','1.1...3.','2...0...','0..2....','3...3.2.','1...2...','2.2.1...'];
+const H=['0.02.3.1','3.31.0.2','1.13.2.0','2.21.3.2','00.22.33','33.11.00','1.3.2.01','22.1.233'];
+const I=['0123..0.','3210..3.','1.202.31','2.313.02','0.0.1122','3.3.2211','10321032','2.2.2223'];
+const SONGS=[
+ {name:'ひだまりの朝食',lv:'やさしい',bpm:88,lead:3,wave:'sine',mel:[0,4,6],snare:.08,bars:[...P,...Q,...P]},
+ {name:'午後のおやつ時間',lv:'やさしい',bpm:96,lead:3,wave:'triangle',mel:[0,2,3,6],snare:.12,bars:[...Q,...R,...Q]},
+ {name:'夜勤ラウンド',lv:'ふつう',bpm:112,lead:2.6,wave:'square',mel:[0,3,4,6],snare:.22,bars:[...A,...B,...C]},
+ {name:'入浴日はおおいそがし',lv:'ふつう',bpm:122,lead:2.5,wave:'square',mel:[0,2,5,6],snare:.22,bars:[...T,...B,...T,...C]},
+ {name:'メヌエット（最強モード）',lv:'最強',minuet:1,n:8,bpm:144,lead:2.4,bars:[]},
+ {name:'深夜2時の一斉コール',lv:'むずかしい',bpm:140,lead:2.1,wave:'sawtooth',mel:[0,1,3,4,6,7],snare:.28,bars:[...C,...H,...I,...H]}
+];
+SONGS.push(SONGS.splice(4,1)[0]); // 最強モードは最後に並べる
+const bestKey=i=>i==2?'ncm':'ncm-'+i;
+const MEL={0:[523,659,784,659],1:[698,880,1047,880],2:[784,988,1175,988],3:[880,1047,1319,1047]};
+const CHORD={0:[262,330,392],1:[262,349,440],2:[294,392,494],3:[262,330,440]};
+let ac,out,noise,notes=[],ev=[],t0=0,playing=false,score=0,combo=0,maxc=0,cnt={},pop=null,ei=0,timer,end=0,adj=0;
+
+function tone(f,t,d,type,v){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(v,t+.01);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(out);o.start(t);o.stop(t+d+.05)}
+function hit(t,d,v,hp){const s=ac.createBufferSource(),a=ac.createGain(),f=ac.createBiquadFilter();s.buffer=noise;f.type='highpass';f.frequency.value=hp;a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(a).connect(out);s.start(t);s.stop(t+d)}
+function kick(t){const o=ac.createOscillator(),a=ac.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);a.gain.setValueAtTime(.5,t);a.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(a).connect(out);o.start(t);o.stop(t+.18)}
+
+function build(){
+ notes=[];ev=[];
+ E=60/S.bpm/2;LEAD=S.lead;
+ const SONG=S.minuet?[]:[...S.bars,'0.......'];
+ for(let i=0;i<8;i++)ev.push([i*E*2,()=>0,i]);
+ ev=ev.map(([t,,i])=>[t,x=>tone(i%4?880:1320,x,.08,'square',.08)]);
+ const off=16*E;
+ SONG.forEach((p,b)=>{
+  const bt=off+b*8*E,root=+p[0],last=b==SONG.length-1;
+  ev.push([bt,x=>CHORD[root].forEach(f=>tone(f,x,E*7.5,'triangle',.05))]);
+  for(let s=0;s<8;s++){
+   const t=bt+s*E;
+   if(!last){
+    ev.push([t,x=>{hit(x,.04,s%2?.1:.05,7000);if(s==0||s==4)kick(x);if(s==2||s==6)hit(x,.12,S.snare,1500)}]);
+    if(b>=4&&S.mel.includes(s))ev.push([t,x=>tone(MEL[root][(s+b)%4],x,E*1.4,S.wave,S.wave=='sine'||S.wave=='triangle'?.09:.035)]);
+   }
+   if(p[s]!='.'){
+    const l=+p[s];
+    notes.push({t,l,done:0,res:''});
+    ev.push([t,x=>{tone(BASS[l],x,E*1.6,'sawtooth',.2);tone(BASS[l]*2,x,E*1.2,'triangle',.18);tone(CALL[l][0],x,.14,'sine',.14);tone(CALL[l][1],x+.09,.22,'sine',.12)}]);
+   }
+  }
+ });
+ if(S.minuet)MN.forEach((bar,b)=>{
+  const bt=off+b*6*E;
+  ev.push([bt,x=>{tone(hz(MB[b]),x,E*5,'triangle',.22);kick(x)}]);
+  [2,4].forEach(s=>ev.push([bt+s*E,x=>{tone(hz(MB[b]+12),x,E*1.5,'triangle',.08);hit(x,.04,.07,6000)}]));
+  [...bar].forEach((c,s)=>{
+   if(c=='-')return;
+   const t=bt+s*E,f=hz(PITCH[c]);
+   notes.push({t,l:LANE[c],done:0,res:''});
+   ev.push([t,x=>{tone(f,x,.3,'sine',.2);tone(f*2,x,.18,'sine',.05)}]);
+  });
+ });
+ ev.sort((a,b)=>a[0]-b[0]);
+ end=off+(S.minuet?MN.length*6:SONG.length*8)*E+1;
+}
+const now=()=>ac.currentTime-t0;
+const heard=()=>now()-(ac.outputLatency||ac.baseLatency||0)-adj;
+
+function start(i){
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();noise=ac.createBuffer(1,ac.sampleRate/4,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ ac.resume();
+ if(out)out.disconnect();
+ out=ac.createDynamicsCompressor();out.connect(ac.destination);
+ si=i;S=SONGS[i];setLanes(S.n||4);
+ build();score=combo=maxc=ei=0;cnt={perfect:0,excellent:0,nice:0,good:0,bad:0,miss:0};pop=null;
+ t0=ac.currentTime+1;playing=true;$('ov').hidden=true;hud();
+ clearInterval(timer);timer=setInterval(()=>{while(ei<ev.length&&ev[ei][0]<now()+.15){ev[ei][1](t0+ev[ei][0]);ei++}},25);
+}
+function hud(){$('sc').textContent=score;$('cb').textContent=combo}
+const JUDGE=[[.04,'perfect',1000],[.07,'excellent',800],[.1,'nice',600],[.14,'good',400],[.2,'bad',100]];
+function judge(n,name,pts){
+ n.done=1;n.res=name;cnt[name]++;
+ if(name=='bad'||name=='miss')combo=0;else combo++;
+ maxc=Math.max(maxc,combo);score+=pts+(pts>=400?Math.min(combo,50)*5:0);
+ pop={name,l:n.l,at:performance.now()};hud();
+}
+function press(l){
+ const el=$('pads').children[l];el.classList.add('on');setTimeout(()=>el.classList.remove('on'),120);
+ if(!playing||ac.state!='running')return;
+ const t=heard();let best=null;
+ for(const n of notes)if(!n.done&&n.l==l&&Math.abs(n.t-t)<=.2&&(!best||n.t<best.t))best=n;
+ if(!best)return;
+ const j=JUDGE.find(j=>Math.abs(best.t-t)<=j[0]);
+ judge(best,j[1],j[2]);
+}
+function finish(){
+ playing=false;clearInterval(timer);
+ const rate=(cnt.perfect+cnt.excellent*.8+cnt.nice*.6+cnt.good*.4+cnt.bad*.1)/notes.length;
+ const rank=rate>.92?'伝説の夜勤リーダー':rate>.75?'頼れるベテラン':rate>.5?'独り立ちした職員':'研修中の新人';
+ const best=Math.max(score,getBest(si));mem[si]=best;try{localStorage.setItem(bestKey(si),best)}catch(e){}
+ $('ov').querySelector('h2').textContent=rank;
+ $('ov').querySelector('p').innerHTML=`♪ ${S.name}（${S.lv}）<br>得点 <b>${score}</b>　最大連続 ${maxc}<br>`+Object.entries(cnt).map(([k,v])=>k+' '+v).join('　');
+ $('ov').querySelectorAll('p')[1].textContent='';
+ $('best').textContent='この曲の自己ベスト '+best;$('ov').hidden=false;
+}
+
+function rr(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function ln(c,w,...p){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()}
+function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+const floorY=l=>cv.height-20-l*fh; // 床の高さ
+function put(x,y,l,walk,down){g.save();g.translate(x,y);g.scale(k,k);elder(0,0,l,walk,down);g.restore()}
+
+function building(t){
+ rr(0,0,640,cv.height,0,'#233a5e');
+ dot(590,28,14,'#ffe9a3');dot(40,20,2,'#fff');dot(180,34,2,'#fff');dot(470,18,2,'#fff');
+ g.fillStyle='#8c4a3c';g.beginPath();g.moveTo(8,52);g.lineTo(60,14);g.lineTo(580,14);g.lineTo(632,52);g.fill();
+ g.font='bold 18px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.fillText(playing?`♪ ${S.name}（${S.lv}）`:'介護付き老人ホーム つながりの家',320,40);
+ for(let l=0;l<N;l++){
+  g.save();g.translate(0,floorY(l));g.scale(1,fh/100);const y=0;
+  rr(14,y-100,612,100,0,l%2?'#fbf1dc':'#f6ead0');
+  for(let x=190;x<600;x+=105){rr(x,y-76,44,76,3,'#d3b48c');dot(x+36,y-38,3,'#7a5a38');rr(x+8,y-90,28,11,2,'#fff');g.fillStyle='#555';g.font='9px sans-serif';g.fillText(`${l+1}0${(x-190)/105+1}`,x+22,y-81)}
+  ln('#a98a63',3,150,y-30,626,y-30);
+  rr(14,y,612,8,0,'#7c6a58');
+  rr(20,y-92,34,22,5,COL[l]);g.fillStyle='#fff';g.font='bold 14px sans-serif';g.fillText(`${l+1}F`,37,y-76);
+  // 廊下灯
+  const ringing=notes.some(n=>n.l==l&&t>=n.t&&t<n.t+.3&&playing);
+  rr(HIT-62,y-94,40,14,7,ringing?'#ff3b25':'#cbbfae');
+  g.globalAlpha=.25;rr(HIT-20,y-100,40,100,0,COL[l]);g.globalAlpha=1;
+  ln('#d9412f',3,HIT,y-98,HIT,y-2);
+  g.restore();
+ }
+}
+// 握り押しボタン型の呼出機器
+function device(x,y,down,col){
+ g.strokeStyle='#d8d8d0';g.lineWidth=2.5;g.beginPath();g.moveTo(x,y+14);g.bezierCurveTo(x+4,y+32,x+26,y+8,x+30,y+30);g.stroke();
+ rr(x-4,y-(down?15:19),8,9,3,'#e8341f');
+ rr(x-8,y-12,16,28,7,'#fff');g.strokeStyle='#8b9491';g.lineWidth=1.5;g.stroke();
+ rr(x-8,y-2,16,6,0,col);
+}
+function elder(x,y,l,walk,down){
+ const s=Math.sin(walk*9),b=down?3:Math.abs(s)*2;
+ ln('#49566b',8,x+8,y-26,x+(down?2:8+s*10),y-4);ln('#5d6b82',8,x+8,y-26,x+(down?16:8-s*10),y-4);
+ ln(COL[l],20,x+9,y-30,x,y-50+b);
+ dot(x-4,y-66+b,12,'#f2c9a5');
+ dot(x+3,y-73+b,7,'#e9e9e9');dot(x+7,y-65+b,6,'#e9e9e9');if(l%2)dot(x+13,y-70+b,5,'#e9e9e9');
+ ln('#333',1.5,x-12,y-67+b,x-8,y-67+b);
+ ln('#7a4b2a',3,x+14,y-42,x+22,y-2);
+ const hx=x-24,hy=y-(down?52:44);
+ ln(COL[l],7,x+2,y-46+b,hx+3,hy+6);
+ device(hx,hy,down,COL[l]);
+ dot(hx+3,hy+5,5,'#f2c9a5');
+ ln('#f2c9a5',5,hx+5,hy,hx+1,hy-(down?15:25)); // 親指
+}
+function frame(){
+ const t=playing?heard():-9;
+ building(t);
+ if(playing){
+  for(const n of notes){
+   const d=n.t-t;
+   if(!n.done&&d<-.2)judge(n,'miss',0);
+   if(d>LEAD||d<-.6)continue;
+   const x=HIT+24*k+Math.max(d,0)/LEAD*520,y=floorY(n.l),down=d<=.02;
+   g.globalAlpha=d<-.3?Math.max(0,1+(d+.3)/.3):1;
+   put(x,y,n.l,d,down);
+   if(down){for(let i=1;i<4;i++){g.strokeStyle=COL[n.l];g.lineWidth=3;g.beginPath();g.arc(HIT,y-62*k,-d*60+i*9,2.2,4.1);g.stroke()}}
+   g.globalAlpha=1;
+  }
+  for(let l=0;l<N;l++)$('pads').children[l].classList.toggle('call',notes.some(n=>n.l==l&&t>=n.t-.4&&t<n.t+.2&&!n.done));
+  if(t<0){g.fillStyle='#d9412f';g.font='bold 64px sans-serif';g.fillText(t<-.1?'準備':'',320,250)}
+  if(pop&&performance.now()-pop.at<450){const y=floorY(pop.l)-fh*.4;g.font='italic 900 30px sans-serif';g.lineWidth=6;g.strokeStyle='#fff';const s=pop.name.toUpperCase();g.strokeText(s,HIT+130,y);g.fillStyle={perfect:'#e0218a',excellent:'#e8641f',nice:'#168a5a',good:'#2569b8',bad:'#6b5b95',miss:'#666'}[pop.name];g.fillText(s,HIT+130,y)}
+  if(now()>end)finish();
+ }else{for(let l=0;l<N;l++)put(240+l*(360/N),floorY(l),l,0,false)}
+ requestAnimationFrame(frame);
+}
+// 受話器ボタン（親機のハンドセット＋置き台）
+function makePads(){$('pads').innerHTML='';COL.forEach((c,l)=>{
+ const b=document.createElement('button');b.className='pad';b.style.setProperty('--c',c);b.setAttribute('aria-label',`${l+1}階の受話器`);
+ b.innerHTML=`<svg viewBox="0 0 80 112"><rect x="8" y="4" width="64" height="104" rx="10" fill="#e9edea" stroke="#8b9491" stroke-width="2"/><circle class="lamp" cx="58" cy="17" r="6"/><rect x="42" y="30" width="24" height="16" rx="2" fill="#b9dccb"/><text x="54" y="42" text-anchor="middle" font-size="11" fill="#173b2c">${l+1}F</text><g fill="${c}"><circle cx="49" cy="60" r="4"/><circle cx="61" cy="60" r="4"/><circle cx="49" cy="73" r="4"/><circle cx="61" cy="73" r="4"/></g><path d="M25 94q-12 8 0 9t8 3q10 4 18-4" fill="none" stroke="#8b9491" stroke-width="2.5" stroke-dasharray="4 1"/><g class="hs"><path d="M16 14q0-6 12-6t12 6v12q-6 4-7 6v44q1 2 7 6v10q0 6-12 6t-12-6q5-42 0-78z" fill="#fff" stroke="#5f6b68" stroke-width="2.5"/><path d="M22 16h12M22 21h12M22 84h12M22 89h12" stroke="#8b9491" stroke-width="2"/><rect x="21" y="48" width="10" height="14" rx="3" fill="${c}"/></g></svg>${l+1}階 ${KEYS[l].toUpperCase()}`;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();press(l)});
+ $('pads').appendChild(b);
+});}
+makePads();
+addEventListener('keydown',e=>{const l=KEYS.indexOf(e.key.toLowerCase());if(l>=0&&!e.repeat)press(l)});
+const mem={};
+function getBest(i){let v=0;try{v=+localStorage.getItem(bestKey(i))||0}catch(e){}return Math.max(v,mem[i]||0)}
+// 曲選択パネル
+function menu(){
+ $('title').hidden=$('ov').hidden=true;$('sel').hidden=false;
+ const car=$('car');car.innerHTML='';
+ SONGS.forEach((s,i)=>{
+  const n={'やさしい':1,'ふつう':2,'むずかしい':3,'最強':5}[s.lv];
+  const d=document.createElement('div');d.className='card';
+  d.innerHTML=`<b>${s.name}</b><span class="stars" aria-label="難易度 星${n}つ">${'★'.repeat(n)+'☆'.repeat(5-n)}</span><button class="go">この曲で始める</button><span>最高得点 <b>${getBest(i)}</b></span>`;
+  d.querySelector('button').onclick=e=>{e.target.blur();$('sel').hidden=true;start(i)};
+  car.appendChild(d);
+ });
+ if(si>=0)car.scrollLeft=si*(car.children[0].offsetWidth+12);
+}
+const slide=k=>$('car').scrollBy({left:k*($('car').children[0].offsetWidth+12),behavior:'smooth'});
+$('prev').onclick=()=>slide(-1);$('next').onclick=()=>slide(1);
+$('tap').onclick=$('start').onclick=menu;
+addEventListener('keydown',e=>{if(!$('sel').hidden&&e.key.startsWith('Arrow'))slide(e.key=='ArrowLeft'?-1:e.key=='ArrowRight'?1:0)});
+document.addEventListener('visibilitychange',()=>{if(ac&&playing)document.hidden?ac.suspend():ac.resume()});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
