@@ -39,7 +39,24 @@ button:active{border-bottom-width:1px}
 </div>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d'),startBtn=document.getElementById('start'),pad=document.getElementById('pad');
-const FH=48,DOORS=[52,86,170,204],EV=128,SHAFTS=[[17,12],[9,4]];
+const FH=48,SLOTS=[52,86,128,170,204];
+// ステージごとの地形
+let mapStage=0,SIDE={},SHAFTS=[],DOOR={},PLAN={},PAL;
+const PALS=[['#183c5c','#3c2c50'],['#0c4c30','#284028'],['#5c2c18','#442018'],['#2c2c6c','#183858'],['#4c1c48','#341c54'],['#37474f','#263238']];
+function genMap(){
+  mapStage=stage;PAL=PALS[(stage-1)%PALS.length];
+  SHAFTS=[];
+  for(let top=19-rnd(3);top>=5;){
+    const bot=Math.max(2,top-2-rnd(4));
+    SHAFTS.push({top,bot,x:SLOTS[rnd(5)]});top=bot-2-rnd(3);
+  }
+  for(let f=2;f<=20;f++){
+    SIDE[f]=f===2||rnd(2)?24:232; // 1階への階段は左（右は事務所の机）
+    const ex=shaft(f)?shaft(f).x:SLOTS[rnd(5)];
+    DOOR[f]=SLOTS.filter(a=>a!==ex);
+    PLAN[f]={door:rnd(4),care:rnd(5)};
+  }
+}
 const CARE=[['食事介助','#f87800'],['入浴介助','#3cbcfc'],['排泄介助','#d82800'],['移乗介助','#00b800'],['服薬確認','#d800cc']];
 const K={},hit={};
 let mode='title',p,floors,chairs,timer,care,msg,msgT,t=0,score,cam;
@@ -47,8 +64,8 @@ const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a|0,b|0,w,h)};
 const T=(s,a,b,size=10,col='#fcfcfc',al='center')=>{x.font=size+"px 'DotGothic16',monospace";x.textAlign=al;x.fillStyle=col;x.fillText(s,a,b)};
 const rnd=n=>Math.random()*n|0;
 const base=f=>(20-f)*FH+44;
-const stairX=f=>f%2?232:24; // f階とf-1階を結ぶ階段
-const shaft=f=>SHAFTS.find(s=>f<=s[0]&&f>=s[1]);
+const stairX=f=>SIDE[f]; // f階とf-1階を結ぶ階段
+const shaft=f=>SHAFTS.find(s=>f<=s.top&&f>=s.bot);
 
 let ac,mute=false,time,beat,reason;
 const hz=n=>440*2**((n-69)/12);
@@ -133,7 +150,8 @@ function start(){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(AC){ac=ac||new AC();ac.resume()}
   time=300*60;beat=30;bgm.i=-1;care=null;jingle([60,64,67,72]);
-  floors={};for(let f=2;f<=20;f++)floors[f]={door:rnd(4),care:rnd(5),done:false};
+  if(mapStage!==stage)genMap();
+  floors={};for(let f=2;f<=20;f++)floors[f]={...PLAN[f],done:false};
   p={x:128,f:20,y:base(20),dir:1,state:'walk'};
   chairs=[];timer=150;score=total;cam=0;mode='play';say('ステージ'+stage+' 訪問先を全部回ろう');
   startBtn.hidden=true;pad.hidden=false;
@@ -171,17 +189,17 @@ function update(){
     const v=(K.r?1:0)-(K.l?1:0);
     if(v){p.dir=v;p.x=Math.max(10,Math.min(246,p.x+v*1.4))}
     const f=p.f,fl=floors[f],at=a=>Math.abs(p.x-a)<11,s=shaft(f);
-    if(s&&at(EV)&&K.u&&f<s[0])travel(f+1,EV,'ev');
-    else if(s&&at(EV)&&K.d&&f>s[1])travel(f-1,EV,'ev');
+    if(s&&at(s.x)&&K.u&&f<s.top)travel(f+1,s.x,'ev');
+    else if(s&&at(s.x)&&K.d&&f>s.bot)travel(f-1,s.x,'ev');
     else if(hit.d&&f>1&&at(stairX(f)))travel(f-1,stairX(f)+(f%2?-14:14),'stairs');
     else if(hit.u&&f<20&&Math.abs(p.x-stairX(f+1)-(stairX(f+1)>128?-7:7))<16)travel(f+1,stairX(f+1),'stairs');
     else if(K.u&&f>1){
-      const i=DOORS.findIndex(at);
+      const i=DOOR[f].findIndex(at);
       if(i>=0){
         const isCall=!!call&&call.f===f&&call.i===i;
         if(isCall||(i===fl.door&&!fl.done)){
           if(hit.u){tone(67,.15,.08);p.state='care';clearFoes();care={call:isCall,i:0,seq:Array.from({length:4},()=>'udlr'[rnd(4)])};for(const k in hit)delete hit[k]}
-        }else{p.state='hide';p.x=DOORS[i];tone(52,.1,.08)}
+        }else{p.state='hide';p.x=DOOR[f][i];tone(52,.1,.08)}
       }
     }
   }
@@ -244,8 +262,8 @@ function drawGame(){
   x.save();x.translate(0,24-(cam|0));
   for(let f=20;f>=1;f--){
     const b=base(f);if(b<cam-10||b>cam+270)continue;
-    R(0,b-44,256,44,f%2?'#183c5c':'#3c2c50');R(0,b,256,4,'#bc7c3c');
-    DOORS.forEach((a,i)=>{
+    R(0,b-44,256,44,PAL[f%2]);R(0,b,256,4,'#bc7c3c');
+    (DOOR[f]||[]).forEach((a,i)=>{
       if(f===1)return;
       const fl=floors[f],on=i===fl.door&&!fl.done;
       door(a,b,on?CARE[fl.care][1]:'#6c6c6c');
@@ -257,7 +275,7 @@ function drawGame(){
       }else if(on)T('訪問先',a,b-33,10);
     });
     const s=shaft(f);
-    if(s){R(EV-13,b-44,26,48,'#000');R(EV-12,b-44,1,48,'#888');R(EV+11,b-44,1,48,'#888');T('EV',EV,b-34,8,'#888');R(EV-11,b,22,3,'#f8b800')}
+    if(s){const e=s.x;R(e-13,b-44,26,48,'#000');R(e-12,b-44,1,48,'#888');R(e+11,b-44,1,48,'#888');T('EV',e,b-34,8,'#888');R(e-11,b,22,3,'#f8b800')}
     if(f===1)office(b);
     T(f+'F',5,b-35,10,f===1?'#000':'#fcfcfc','left');
   }
@@ -275,7 +293,7 @@ function drawGame(){
     if(o.warn){if(t%16<10)T('！',o.v>0?10:246,b-12,20,'#f8b800')}else chair(o.x,b,Math.sign(o.v));
   }
   if(p.state!=='hide'&&p.state!=='care'){
-    if(p.state==='ev'){R(EV-11,p.y-30,22,33,'#585858');R(EV-11,p.y,22,3,'#f8b800')}
+    if(p.state==='ev'){R(p.x-11,p.y-30,22,33,'#585858');R(p.x-11,p.y,22,3,'#f8b800')}
     helper(p.x,p.y,p.dir,(K.l||K.r)&&t%16<8?1:0);
   }
   if(granny)oldLady(granny.x,base(p.f),Math.sign(p.x-granny.x)||1);
@@ -285,7 +303,7 @@ function drawGame(){
     x.strokeStyle='#5c94fc';x.lineWidth=1;
     for(let f=20;f>0;f--){
       const b=base(f),s=stairX(f),d=s>128?-1:1;
-      if(shaft(f))x.strokeRect(EV-12.5,b-43.5,25,47);
+      if(shaft(f))x.strokeRect(shaft(f).x-12.5,b-43.5,25,47);
       if(f>1){x.beginPath();x.moveTo(s-d*8,b);for(let i=0;i<8;i++){x.lineTo(s+d*(i*3-5),b+i*6);x.lineTo(s+d*(i*3-5),b+i*6+6)}x.lineTo(s-d*8,b+48);x.closePath();x.stroke()}
     }
     if(p.state==='walk'){x.globalAlpha=.55;helper(p.x,p.y,p.dir,0);x.globalAlpha=1}
