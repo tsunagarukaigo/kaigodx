@@ -29,7 +29,7 @@ button:active{border-bottom-width:1px}
 <body>
 <header><button id="snd">音 ON</button><button id="help">遊び方</button></header>
 <dialog id="dlg" aria-label="遊び方">
-<b>遊び方</b><br>20階から1階を目指します。各階の「訪問先」をすべて回りましょう。<br>◀▶：移動<br>訪問先の扉：▲で介助開始。表示の矢印を順に押す<br>灰色の扉：▲長押しで退避<br>階段：▼で下の階、▲で上の階<br>エレベーター：▲▼<br>車いすにぶつかるとゲームオーバー（「！」が予告）<br>TIMEが0になってもゲームオーバー<br>黄色く光る扉はナースコール（▲で対応、800点）。右の指が上下を教えます<br>早く対応するほどボーナス（最大1500点、30秒で0）<br>全〈50ステージ。進むほど敵・コール・停電が増えます<br>おばあさんの入れ歯に当たってもゲームオーバー<br>1階の事務所の机で報告するとクリア<br>
+<b>遊び方</b><br>20階から1階を目指します。各階の「訪問先」をすべて回りましょう。<br>◀▶：移動<br>訪問先の扉：▲で介助開始。表示の矢印を順に押す<br>灰色の扉：▲長押しで退避<br>階段：▼で下の階、▲で上の階<br>エレベーター：▲▼<br>車いすにぶつかるとゲームオーバー（「！」が予告）<br>TIMEが0になってもゲームオーバー<br>黄色く光る扉はナースコール（▲で対応、800点）。右の指が上下を教えます<br>早く対応するほどボーナス（最大1500点、30秒で0）<br>全50ステージ。進むほど敵・コール・停電が増えます<br>3面からは扉から出る老人が最大5フロア追ってきます（つかまるとゲームオーバー）<br>おばあさんの入れ歯に当たってもゲームオーバー<br>1階の事務所の机で報告するとクリア<br>
 <form method="dialog" style="text-align:center"><button id="close">閉じる</button></form>
 </dialog>
 <canvas id="c" width="256" height="240" aria-label="ゲーム画面"></canvas>
@@ -91,7 +91,7 @@ function clearFoes(){chairs=[];granny=null;teeth=[]}
 function report(){
   const left=Object.keys(floors).map(Number).filter(f=>!floors[f].done);
   if(!left.length){score+=1000;return end('clear')}
-  p.f=Math.max(...left);p.y=base(p.f);p.x=128;timer=100;say('介助もれ！ '+p.f+'階へもどります');
+  p.f=Math.max(...left);p.y=base(p.f);p.x=128;timer=100;chasers=[];say('介助もれ！ '+p.f+'階へもどります');
 }
 function events(){
   if(dark)dark--;else if(--darkT<=0){dark=360+540*lv()|0;darkT=(1500+rnd(1500))*(1-.65*lv());say('停電です！');jingle([55,48,36],.15)}
@@ -144,7 +144,46 @@ const lv=()=>(stage-1)/49; // 難度 0〜1
 const resetBtn=document.getElementById('reset');
 if(stage>1){startBtn.textContent='ステージ'+stage+'から';resetBtn.hidden=false}
 resetBtn.onclick=()=>{stage=1;total=0;save();resetBtn.blur();start()};
+let chasers=[],chaseT=0;
+// 3面から：灰色の扉から出て追いかけてくる老人（同時人数は10ステージごとに+1、最大5人）
+function chase(){
+  const max=stage<3?0:Math.min(5,1+((stage-3)/10|0)),moving=p.state==='stairs'||p.state==='ev',goal=moving?p.to:p.f;
+  if(--chaseT<=0){
+    chaseT=150+rnd(90)-100*lv();
+    if(!moving&&p.f>1&&chasers.length<max&&Math.random()<.3+.6*lv()){
+      const list=DOOR[p.f].filter((a,i)=>Math.abs(a-p.x)>40&&!(i===floors[p.f].door&&!floors[p.f].done)&&!(call&&call.f===p.f&&call.i===i));
+      if(list.length){chasers.push({x:list[rnd(list.length)],f:p.f,y:base(p.f),d:1,moves:0,wait:50,out:true,go:null});tone(45,.25,.1)}
+    }
+  }
+  for(const o of chasers){
+    if(o.go){
+      const g=o.go,q=++g.n/50;
+      o.x=g.x0+(g.x1-g.x0)*q;
+      o.y=base(o.f)-(g.to-o.f)*48*(g.stair?Math.floor(q*8)/8:q);
+      if(g.n>=50){o.f=g.to;o.y=base(o.f);o.go=null;o.moves++;o.wait=30}
+      continue;
+    }
+    if(o.wait){if(!--o.wait)o.out=false;continue}
+    if(goal===1){o.gone=true;continue}
+    let tx=p.x,way=null;
+    if(o.f!==goal){
+      if(o.moves>=5){o.gone=true;continue} // 5フロアであきらめる
+      const up=goal>o.f,s=stairX(up?o.f+1:o.f),d=s>128?-1:1,a=s-d*12,b=s+d*20,sh=shaft(o.f);
+      way={x0:up?b:a,x1:up?a:b,to:o.f+(up?1:-1),stair:true,n:0};
+      if(sh&&(up?o.f<sh.top:o.f>sh.bot)&&Math.abs(sh.x-o.x)<Math.abs(way.x0-o.x))way={x0:sh.x,x1:sh.x,to:way.to,n:0};
+      tx=way.x0;
+    }
+    const hidden=!way&&p.state!=='walk';
+    if(!hidden)o.d=Math.sign(tx-o.x)||o.d;
+    else if(o.x<14)o.d=1;else if(o.x>242)o.d=-1; // 隠れている間は往復する
+    o.x+=o.d*(.65+.3*lv());
+    if(way&&Math.abs(o.x-tx)<1.5){o.x=tx;o.go=way}
+    if(!way&&p.state==='walk'&&Math.abs(o.x-p.x)<9){reason=p.f+'階で老人につかまった';end('over')}
+  }
+  chasers=chasers.filter(o=>!o.gone);
+}
 function start(){
+  chasers=[];chaseT=200;
   resetBtn.hidden=true;
   call=null;callT=500*(1-.5*lv());dark=0;darkT=1500*(1-.6*lv());granny=null;teeth=[];
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -159,9 +198,28 @@ function start(){
 function say(s){msg=s;msgT=120}
 function end(m){mode=m;care=null;jingle(m==='clear'?[72,76,79,84,79,84]:[67,63,60,55,48],.15);if(m==='clear'){cleared=stage;total=stage<50?score:0;stage=stage<50?stage+1:1;save()}
   startBtn.textContent=m!=='clear'?'リトライ':cleared<50?'ステージ'+stage+'へ':'最初から遊ぶ';startBtn.hidden=false;pad.hidden=true;resetBtn.hidden=!(m==='over'&&stage>1)}
-function travel(to,tx,kind){jingle(kind==='ev'?[76,83]:[60,64,67],.07);p.state=kind;p.from={x:p.x,y:p.y};p.to=to;p.tx=tx;p.n=0;clearFoes()}
+function travel(to,tx,kind){jingle(kind==='ev'?[76,83]:[60,64,67],.07);p.state=kind;p.from={x:p.x,y:p.y};p.to=to;p.tx=tx;p.n=0;clearFoes();
+  if(kind!=='stairs')return;
+  // 段の上面を1段ずつたどる経路
+  const up=to>p.f,top=up?to:p.f,s=stairX(top),d=s>128?-1:1,b=base(top),pts=[];
+  for(let i=0;i<8;i++)pts.push([s+d*(i*4-12),b+i*6]);
+  pts.push([s+d*20,b+48]);if(up)pts.reverse();
+  p.path=[[p.x,p.y],...pts];p.seg=0;p.tx=pts[pts.length-1][0];
+}
+function climb(){
+  const A=p.path[p.seg],B=p.path[p.seg+1];
+  const dur=p.seg?7:Math.max(1,Math.ceil(Math.abs(B[0]-A[0])/1.4)); // 最初は階段口まで歩く
+  const q=++p.n/dur;
+  if(B[0]!==A[0])p.dir=Math.sign(B[0]-A[0]);
+  p.x=A[0]+(B[0]-A[0])*q;
+  p.y=A[1]+(B[1]-A[1])*q-(p.seg?Math.sin(Math.PI*q)*3:0);
+  if(p.n<dur)return;
+  if(p.seg)tone(p.seg%2?55:59,.04,.05);
+  p.n=0;if(++p.seg>=p.path.length-1)arrive();
+}
 function arrive(){
   p.f=p.to;p.x=p.tx;p.y=base(p.f);p.state='walk';timer=100;
+  chasers.forEach(o=>{if(o.f===p.f&&!o.go)o.wait=Math.max(o.wait,45)});
   if(p.f===1)say('事務所の机で報告しよう');
 }
 function update(){
@@ -175,11 +233,13 @@ function update(){
     for(const k of 'udlr')if(hit[k]){
       if(k===care.seq[care.i]){care.i++;tone(84,.08,.08)}else{care.i=0;tone(43,.2,.09)}
     }
-    if(care.i===care.seq.length){if(care.call){const sec=call.age/60,bonus=Math.max(0,Math.ceil(30-sec))*50;score+=800+bonus;call=null;say(sec.toFixed(1)+'秒で対応！ ボーナス+'+bonus)}else{floors[p.f].done=true;score+=500;say('介助完了！ ありがとう')}care=null;p.state='walk';timer=90;jingle([76,79,84,88])}
+    if(care.i===care.seq.length){if(care.call){const sec=call.age/60,bonus=Math.max(0,Math.ceil(30-sec))*50;score+=800+bonus;call=null;say(sec.toFixed(1)+'秒で対応！ ボーナス+'+bonus)}else{floors[p.f].done=true;score+=500;say('介助完了！ ありがとう')}care=null;p.state='walk';timer=90;jingle([76,79,84,88]);chasers.forEach(o=>o.wait=90)}
     return;
   }
-  if(p.state==='stairs'||p.state==='ev'){
-    const dur=p.state==='ev'?30:36;p.n++;
+  chase();if(mode!=='play')return;
+  if(p.state==='stairs')return climb();
+  if(p.state==='ev'){
+    const dur=30;p.n++;
     const q=p.n/dur;p.x=p.from.x+(p.tx-p.from.x)*q;p.y=p.from.y+(base(p.to)-p.from.y)*q;
     if(p.n>=dur)arrive();
     return;
@@ -191,7 +251,7 @@ function update(){
     const f=p.f,fl=floors[f],at=a=>Math.abs(p.x-a)<11,s=shaft(f);
     if(s&&at(s.x)&&K.u&&f<s.top)travel(f+1,s.x,'ev');
     else if(s&&at(s.x)&&K.d&&f>s.bot)travel(f-1,s.x,'ev');
-    else if(hit.d&&f>1&&at(stairX(f)))travel(f-1,stairX(f)+(f%2?-14:14),'stairs');
+    else if(hit.d&&f>1&&Math.abs(p.x-stairX(f)+(stairX(f)>128?-6:6))<14)travel(f-1,0,'stairs');
     else if(hit.u&&f<20&&Math.abs(p.x-stairX(f+1)-(stairX(f+1)>128?-7:7))<16)travel(f+1,stairX(f+1),'stairs');
     else if(K.u&&f>1){
       const i=DOOR[f].findIndex(at);
@@ -283,8 +343,8 @@ function drawGame(){
   for(let f=20;f>1;f--){
     const b=base(f),s=stairX(f),d=s>128?-1:1;
     for(let i=0;i<8;i++){
-      const a=s+d*(i*3-8)-(d<0?3:0),y=b+i*6;
-      R(a,y,3,48-i*6,'#7c7c7c');R(a,y,3,2,'#fcfcfc');
+      const a=s+d*(i*4-14)-(d<0?4:0),y=b+i*6;
+      R(a,y,4,48-i*6,'#7c7c7c');R(a,y,4,2,'#fcfcfc');
     }
     T('階段',s,b-5,10);
   }
@@ -294,7 +354,12 @@ function drawGame(){
   }
   if(p.state!=='hide'&&p.state!=='care'){
     if(p.state==='ev'){R(p.x-11,p.y-30,22,33,'#585858');R(p.x-11,p.y,22,3,'#f8b800')}
-    helper(p.x,p.y,p.dir,(K.l||K.r)&&t%16<8?1:0);
+    helper(p.x,p.y,p.dir,p.state==='stairs'?(p.seg%2)*2:(K.l||K.r)&&t%16<8?1:0);
+  }
+  for(const o of chasers){
+    if(o.out&&o.wait)door(o.x,o.y,'#000');
+    elder(o.x,o.y-(t%16<8?1:0),o.d);R(o.x-5,o.y-11,10,7,'#c84c0c');
+    if(t%30<20)T('まてー',o.x,o.y-23,8,'#f85838');
   }
   if(granny)oldLady(granny.x,base(p.f),Math.sign(p.x-granny.x)||1);
   for(const q of teeth)denture(q.x,base(p.f)-12);
@@ -304,7 +369,7 @@ function drawGame(){
     for(let f=20;f>0;f--){
       const b=base(f),s=stairX(f),d=s>128?-1:1;
       if(shaft(f))x.strokeRect(shaft(f).x-12.5,b-43.5,25,47);
-      if(f>1){x.beginPath();x.moveTo(s-d*8,b);for(let i=0;i<8;i++){x.lineTo(s+d*(i*3-5),b+i*6);x.lineTo(s+d*(i*3-5),b+i*6+6)}x.lineTo(s-d*8,b+48);x.closePath();x.stroke()}
+      if(f>1){x.beginPath();x.moveTo(s-d*14,b);for(let i=0;i<8;i++){x.lineTo(s+d*(i*4-10),b+i*6);x.lineTo(s+d*(i*4-10),b+i*6+6)}x.lineTo(s-d*14,b+48);x.closePath();x.stroke()}
     }
     if(p.state==='walk'){x.globalAlpha=.55;helper(p.x,p.y,p.dir,0);x.globalAlpha=1}
     for(const q of teeth)denture(q.x,base(p.f)-12);
@@ -324,7 +389,7 @@ function drawGame(){
   }
   if(mode!=='play'){
     R(20,70,216,100,'#000');
-    T(mode==='over'?'ゲームオーバー':cleared<50?'ステージ'+cleared+' クリア！':'典50ステージ制覇！',128,106,18,mode==='over'?'#f85838':'#f8b800');
+    T(mode==='over'?'ゲームオーバー':cleared<50?'ステージ'+cleared+' クリア！':'全50ステージ制覇！',128,106,18,mode==='over'?'#f85838':'#f8b800');
     T(mode==='over'?reason:'おつかれさまでした',128,130,11);T('スコア '+score,128,154,12);
   }
 }
