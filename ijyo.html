@@ -1106,7 +1106,9 @@ function drawRobotScene(now, u) {
   }
   /* 介助者（利用者さんの後ろで見守る） */
   var cx = Math.max(VX + 28, rx - 82), c0 = frame(0, { lf: 10, lb: 10, tr: 3, ar: 5, al: 5, d: 70 }, u).care;   // 介助者はロボットの左側に付き添う
-  drawCare({ care: c0 }, function (pt) { return { x: cx + pt.x, y: GY - Math.max(pt.y, 2) }; }, 1, 'ok', false, buff, false);
+  ctx.save();   // 介助者は元の向き（左向き）のまま、ロボットの左側に配置
+  drawCare({ care: c0 }, function (pt) { return { x: cx - pt.x, y: GY - Math.max(pt.y, 2) }; }, -1, 'ok', false, buff, false);
+  ctx.restore();
   /* ロボット本体（台座・支柱・膝パッド） */
   var plateR = rx + g.padX - ud.foot + 20, kScr = rx + g.padX - g.kneeX, padSY = GY - g.padY;
   ctx.fillStyle = '#9fb4c8'; rrect(rx - 40, GY - 8, plateR - rx + 40, 7, 3); ctx.fill();
