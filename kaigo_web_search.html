@@ -156,6 +156,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .svcseg{cursor:pointer}
 .rankrow{display:grid;grid-template-columns:3em 15em minmax(0,1fr) 4em;align-items:center;gap:10px;height:30px;cursor:pointer}.rankrow:hover{background:#161616}.rankrow.open{background:#1a1a1a}
 .rankrow .rn{color:#888;text-align:right}.rankrow .rname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rankbar{height:18px;background:#222;border:1px solid #333;position:relative}.rankbar i{display:block;height:100%;background:#fff}.ranknum{text-align:right;font-weight:700}.ranklist{margin-top:18px}.rankgroup>td{padding:0!important;border-bottom:1px solid var(--line2)}.rankhead{display:grid;grid-template-columns:3em 15em 1fr auto;gap:10px;align-items:center;padding:11px 10px;cursor:pointer}.rankhead:hover{background:#151515}.rankhead .arrow{width:1em;color:#aaa}.rankhead .rn{color:#888;text-align:right}.rankhead .rname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rankhead .rnum{font-weight:700;white-space:nowrap}.ranksites{display:none;padding:0 12px 12px 38px;background:#0b0b0b}.rankgroup.open .ranksites{display:block}.ranksite{display:grid;grid-template-columns:7em 1fr 11em;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #1c1c1c;font-size:12px}.ranksite .svc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ranksite .addr{color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ranksite .mappos{text-align:center;color:#aaa}
+.mvn{color:#6fe0ae;font-style:normal;font-weight:600}.mvn::after{content:" / ";color:#777;font-weight:400}
 </style>
 </head>
 <body>
@@ -180,7 +181,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <section id="mapWrap">
     <canvas id="cv"></canvas>
     <div class="views" id="views">
-      <button type="button" data-view="dist" aria-pressed="true">分布図</button><button type="button" data-view="pref" aria-pressed="false">都道府県別</button><button type="button" data-view="graph" aria-pressed="false">グラフ</button><button type="button" data-view="rank" aria-pressed="false">ランキング</button>
+      <button type="button" data-view="dist" aria-pressed="true">分布図</button><button type="button" data-view="pref" aria-pressed="false">都道府県別</button><button type="button" data-view="graph" aria-pressed="false">グラフ</button>
     </div>
     <div class="chart" id="chartPane"></div>
     <div class="regions" id="regions"></div>
@@ -393,7 +394,7 @@ function buildFilters(){
  $('prefList').innerHTML=prefList.map((p,i)=>`<label class="opt"><input type="checkbox" data-g="pref" data-i="${i}"><span>${esc(p.name)}</span><em>${p.n.toLocaleString()}</em></label>`).join('');
  document.querySelectorAll('#filters input[data-g]').forEach(c=>{const set=c.dataset.g==='svc'?selSvc:selPref,list=c.dataset.g==='svc'?svcList:prefList;c.checked=set.has(list[+c.dataset.i]?.name);});
 }
-function applyFilters(){const q=norm($('q').value).toLowerCase();markMoved();visible=all.filter(f=>(!mvSel||f.moved===(mvSel==='1'))&&(!selSvc.size||selSvc.has(f.svc))&&(!selPref.size||selPref.has(f.pref))&&(!q||hayOf(f).includes(q)));{const bk=svcList.map(()=>[]);for(const f of visible)if(f.kind!=='none')bk[f.ci].push(f);plotted=[].concat(...bk);plotted=plotted.filter(f=>!f.moved).concat(plotted.filter(f=>f.moved));}if(hover&&!plotted.includes(hover))hover=null;if(pinned&&!plotted.includes(pinned))pinned=null;listLimit=200;buildAgg();renderAgg();renderChart();renderStats();renderList();renderLegend();updateTip();schedule();}
+function applyFilters(){const q=norm($('q').value).toLowerCase();markMoved();visible=all.filter(f=>(!mvSel||f.moved===(mvSel==='1'))&&(!selSvc.size||selSvc.has(f.svc))&&(!selPref.size||selPref.has(f.pref))&&(!q||hayOf(f).includes(q)));{const bk=svcList.map(()=>[]);for(const f of visible)if(f.kind!=='none')bk[f.ci].push(f);plotted=[].concat(...bk);plotted=plotted.filter(f=>!f.moved).concat(plotted.filter(f=>f.moved));}if(hover&&!plotted.includes(hover))hover=null;if(pinned&&!plotted.includes(pinned))pinned=null;listLimit=200;updateCounts();buildAgg();renderAgg();renderChart();renderStats();renderList();renderLegend();updateTip();schedule();}
 const DARK='#4a4a4a',NG='不明（未移行）';
 let MOVED=new Set(),mvSel='';
 const keyNo=v=>String(v==null?'':v).normalize('NFKC').replace(/\D/g,'').padStart(10,'0');
@@ -406,7 +407,7 @@ function loadMoved(){
   const t=setTimeout(fail,15000);
   window.__sheet=res=>{
     if(res.status==='error'){fail();return}
-    MOVED=new Set(res.table.rows.map(r=>r.c[1]&&String(r.c[1].v??'').trim()).filter(Boolean).map(keyNo));
+    MOVED=new Set(res.table.rows.map(r=>r.c[0]&&String(r.c[0].v??'').trim()).filter(Boolean).map(keyNo));
     end('移行リスト '+MOVED.size+'件を照合');
   };
   sc.onerror=fail;
@@ -415,11 +416,18 @@ function loadMoved(){
 }
 $('reload').onclick=loadMoved;
 $('mv').onclick=e=>{const b=e.target.closest('[data-mv]');if(!b)return;mvSel=b.dataset.mv;$('mv').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));applyFilters()};
-function buildAgg(){const m=new Map(),idx=new Map(svcList.map((s,i)=>[s.name,i]));for(const f of visible){const key=f.prefOf||'';let a=m.get(key);if(!a){a={name:key,n:0,svc:new Map(),isPref:true};m.set(key,a)}a.n++;const ci=f.moved?idx.get(f.svc):-1;a.svc.set(ci,(a.svc.get(ci)||0)+1)}const total=visible.length;aggRows=[...m.values()].map(a=>{a.segs=[...a.svc].sort((p,q)=>p[0]-q[0]);a.share=total?a.n/total:0;a.all=allByPref.get(a.name)||0;a.code=PREFCODE.get(a.name)||99;const info=prefInfo.get(a.name);if(info){a.x=info.cx;a.y=info.cy}return a});prefAgg=aggRows.filter(a=>a.x!=null).sort((a,b)=>a.y-b.y)}
+const mvh=n=>`<span class="mvn" title="WEBサービス移行数">${n.toLocaleString()}</span>`;
+function updateCounts(){
+  for(const [id,list,key] of [['svcList',svcList,'svc'],['prefList',prefList,'pref']]){
+    const m=new Map();for(const f of all)if(f.moved)m.set(f[key],(m.get(f[key])||0)+1);
+    $(id).querySelectorAll('input[data-i]').forEach(c=>{const x=list[c.dataset.i];c.parentElement.querySelector('em').innerHTML=mvh(m.get(x.name)||0)+x.n.toLocaleString()});
+  }
+}
+function buildAgg(){const m=new Map(),idx=new Map(svcList.map((s,i)=>[s.name,i]));for(const f of visible){const key=f.prefOf||'';let a=m.get(key);if(!a){a={name:key,n:0,m:0,svc:new Map(),isPref:true};m.set(key,a)}a.n++;if(f.moved)a.m++;const ci=f.moved?idx.get(f.svc):-1;a.svc.set(ci,(a.svc.get(ci)||0)+1)}const total=visible.length;aggRows=[...m.values()].map(a=>{a.segs=[...a.svc].sort((p,q)=>p[0]-q[0]);a.share=total?a.n/total:0;a.all=allByPref.get(a.name)||0;a.code=PREFCODE.get(a.name)||99;const info=prefInfo.get(a.name);if(info){a.x=info.cx;a.y=info.cy}return a});prefAgg=aggRows.filter(a=>a.x!=null).sort((a,b)=>a.y-b.y)}
 function sortedAgg(){return aggRows.slice().sort(aggSort==='code'?(a,b)=>a.code-b.code:(a,b)=>b.n-a.n||a.code-b.code)}
-function renderChart(){const pane=$('chartPane');cancelAnimationFrame(chartAnim);if(!all.length){pane.innerHTML='<p class="cmsg">CSVを読み込むとグラフが表示されます</p>';return;}if(viewMode==='rank'){const rows=rankGroups().slice(0,50);if(!rows.length){pane.innerHTML='<p class="cmsg">条件に合う事業所がありません</p>';return;}const max=rows[0].n;pane.innerHTML='<div class="chead"><b>法人別 事業所数ランキング</b><span>上位50法人 ／ 条件に合う '+visible.length.toLocaleString()+' 件</span></div>'+rows.map((a,i)=>`<div class="rankrow"><div class="rn">${i+1}</div><div class="rname" title="${esc(a.name)}">${esc(a.name)}</div><div class="rankbar"><i style="width:${(a.n/max*100).toFixed(2)}%"></i></div><div class="ranknum">${a.n.toLocaleString()}件</div></div>`).join('');return;}if(viewMode!=='graph')return;const rows=sortedAgg();if(!rows.length){pane.innerHTML='<p class="cmsg">条件に合う事業所がありません</p>';return;}const max=Math.max(1,...rows.map(a=>a.n));pane.innerHTML='<div class="chead"><b>都道府県別 件数</b><span>条件に合う '+visible.length.toLocaleString()+' 件（色はサービス種類）</span></div>'+rows.map(a=>`<div class="crow"><div class="nm">${esc(a.name||'（都道府県不明）')}</div><div class="cbar"><div class="bar" style="width:0">${a.segs.map(([ci,c])=>`<i class="svcseg" data-svc="${esc(svcList[ci]?.name||'')}" data-count="${c}" data-pref="${esc(a.name||'不明')}" style="flex:${c} 1 0;background:${svcList[ci]?.color||'#888'}"></i>`).join('')}</div><span class="cnum">0</span></div></div>`).join('');const els=[...pane.querySelectorAll('.crow')].map((el,i)=>({bar:el.querySelector('.bar'),num:el.querySelector('.cnum'),n:rows[i].n,name:rows[i].name,from:chartPrev.get(rows[i].name)||0}));const paint=(e,t)=>{const cur=e.from+(e.n-e.from)*(1-Math.pow(1-t,3));e.bar.style.width=(cur/max*86).toFixed(2)+'%';e.num.textContent=Math.round(cur).toLocaleString();chartPrev.set(e.name,cur)};if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){els.forEach(e=>paint(e,1));return}const STAG=18,DUR=850,t0=performance.now();els.forEach(e=>paint(e,0));const step=now=>{const el=now-t0;els.forEach((e,i)=>paint(e,Math.max(0,Math.min(1,(el-i*STAG)/DUR))));if(el<DUR+els.length*STAG)chartAnim=requestAnimationFrame(step)};chartAnim=requestAnimationFrame(step);}
-function renderAgg(){const sec=$('aggSec');if(viewMode==='dist'||viewMode==='graph'||viewMode==='rank'){sec.hidden=true;return}sec.hidden=false;const total=visible.length,rows=sortedAgg(),maxShare=Math.max(.0001,...rows.map(a=>a.share));$('aggBody').innerHTML=rows.length?rows.map((a,i)=>`<tr><td class="n">${i+1}</td><td class="nw">${esc(a.name||'（都道府県不明）')}</td><td class="r"><b>${a.n.toLocaleString()}</b></td><td class="r">${pct(a.share)}</td><td><div class="pb"><i style="width:${(a.share/maxShare*100).toFixed(1)}%"></i></div></td><td class="r ref">${a.all.toLocaleString()}</td><td class="r ref">${a.all?pct(a.n/a.all):'—'}</td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--muted);padding:18px">条件に合う事業所がありません</td></tr>';$('aggFoot').innerHTML=`<tr><td></td><td>合計</td><td class="r">${total.toLocaleString()}</td><td class="r">${total?'100.0%':'—'}</td><td></td><td class="r ref">${all.length.toLocaleString()}</td><td class="r ref">${all.length?pct(total/all.length):'—'}</td></tr>`}
-function renderStats(){const eb=$('exportBtn');if(eb)eb.disabled=!visible.length;if(!all.length){$('stats').innerHTML='';return}const t=all.length,v=visible.length;$('stats').innerHTML=`条件対象事業所数<b class="cnt">${v.toLocaleString()}</b>件<span> ／ 全 ${t.toLocaleString()} 件${v!==t?`（${v&&v/t<0.001?'0.1%未満':(v/t*100).toFixed(1)+'%'}）`:''}</span>`;}
+function renderChart(){const pane=$('chartPane');cancelAnimationFrame(chartAnim);if(!all.length){pane.innerHTML='<p class="cmsg">CSVを読み込むとグラフが表示されます</p>';return;}if(viewMode==='rank'){const rows=rankGroups().slice(0,50);if(!rows.length){pane.innerHTML='<p class="cmsg">条件に合う事業所がありません</p>';return;}const max=rows[0].n;pane.innerHTML='<div class="chead"><b>法人別 事業所数ランキング</b><span>上位50法人 ／ 条件に合う '+visible.length.toLocaleString()+' 件</span></div>'+rows.map((a,i)=>`<div class="rankrow"><div class="rn">${i+1}</div><div class="rname" title="${esc(a.name)}">${esc(a.name)}</div><div class="rankbar"><i style="width:${(a.n/max*100).toFixed(2)}%"></i></div><div class="ranknum">${a.n.toLocaleString()}件</div></div>`).join('');return;}if(viewMode!=='graph')return;const rows=sortedAgg();if(!rows.length){pane.innerHTML='<p class="cmsg">条件に合う事業所がありません</p>';return;}const max=Math.max(1,...rows.map(a=>a.n));pane.innerHTML='<div class="chead"><b>都道府県別 件数</b><span>条件に合う '+visible.length.toLocaleString()+' 件（色はサービス種類）</span></div>'+rows.map(a=>`<div class="crow"><div class="nm">${esc(a.name||'（都道府県不明）')}</div><div class="cbar"><div class="bar" style="width:0">${a.segs.map(([ci,c])=>`<i class="svcseg" data-svc="${esc(svcList[ci]?.name||'')}" data-count="${c}" data-pref="${esc(a.name||'不明')}" style="flex:${c} 1 0;background:${svcList[ci]?.color||'#888'}"></i>`).join('')}</div><span class="cnum">0</span></div></div>`).join('');const els=[...pane.querySelectorAll('.crow')].map((el,i)=>({bar:el.querySelector('.bar'),num:el.querySelector('.cnum'),n:rows[i].n,m:rows[i].m,name:rows[i].name,from:chartPrev.get(rows[i].name)||0}));const paint=(e,t)=>{const cur=e.from+(e.n-e.from)*(1-Math.pow(1-t,3));e.bar.style.width=(cur/max*80).toFixed(2)+'%';e.num.innerHTML=mvh(e.m)+Math.round(cur).toLocaleString();chartPrev.set(e.name,cur)};if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){els.forEach(e=>paint(e,1));return}const STAG=18,DUR=850,t0=performance.now();els.forEach(e=>paint(e,0));const step=now=>{const el=now-t0;els.forEach((e,i)=>paint(e,Math.max(0,Math.min(1,(el-i*STAG)/DUR))));if(el<DUR+els.length*STAG)chartAnim=requestAnimationFrame(step)};chartAnim=requestAnimationFrame(step);}
+function renderAgg(){const sec=$('aggSec');if(viewMode==='dist'||viewMode==='graph'||viewMode==='rank'){sec.hidden=true;return}sec.hidden=false;const total=visible.length,rows=sortedAgg(),maxShare=Math.max(.0001,...rows.map(a=>a.share));$('aggBody').innerHTML=rows.length?rows.map((a,i)=>`<tr><td class="n">${i+1}</td><td class="nw">${esc(a.name||'（都道府県不明）')}</td><td class="r">${mvh(a.m)}<b>${a.n.toLocaleString()}</b></td><td class="r">${pct(a.share)}</td><td><div class="pb"><i style="width:${(a.share/maxShare*100).toFixed(1)}%"></i></div></td><td class="r ref">${mvh(all.filter(f=>f.moved&&(f.prefOf||'')===a.name).length)}${a.all.toLocaleString()}</td><td class="r ref">${a.all?pct(a.n/a.all):'—'}</td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--muted);padding:18px">条件に合う事業所がありません</td></tr>';$('aggFoot').innerHTML=`<tr><td></td><td>合計</td><td class="r">${mvh(visible.filter(f=>f.moved).length)}${total.toLocaleString()}</td><td class="r">${total?'100.0%':'—'}</td><td></td><td class="r ref">${mvh(all.filter(f=>f.moved).length)}${all.length.toLocaleString()}</td><td class="r ref">${all.length?pct(total/all.length):'—'}</td></tr>`}
+function renderStats(){const eb=$('exportBtn');if(eb)eb.disabled=!visible.length;if(!all.length){$('stats').innerHTML='';return}const t=all.length,v=visible.length;$('stats').innerHTML=`条件対象事業所数（移行数 / 全体）<b class="cnt">${mvh(visible.filter(f=>f.moved).length)}${v.toLocaleString()}</b>件<span> ／ 全 ${t.toLocaleString()} 件${v!==t?`（${v&&v/t<0.001?'0.1%未満':(v/t*100).toFixed(1)+'%'}）`:''}</span>`;}
 let rankExpanded=new Set();
 function rankGroups(){
   const UNK='（法人名不明）', m=new Map();
@@ -457,7 +465,7 @@ function renderList(){
  }
  const rest=viewMode==='rank'?0:visible.length-listLimit;$('more').innerHTML=rest>0?`<button class="ghost" type="button" data-more="200">さらに200件表示（残り ${rest.toLocaleString()} 件）</button><button class="ghost" type="button" data-more="all">すべて表示</button>`:'';
 }
-function renderLegend(){const cnt=new Map();for(const f of visible)cnt.set(f.svc,(cnt.get(f.svc)||0)+1);const ng=visible.filter(f=>!f.moved).length;$('lgNote').textContent='移行済み '+(visible.length-ng).toLocaleString()+'件（種類ごとの色）／不明（未移行） '+ng.toLocaleString()+'件';$('legend').innerHTML=svcList.length?`<span class="lg"><i class="dot" style="background:${DARK};outline:1px solid #888"></i>${NG}</span>`+svcList.map(s=>`<span class="lg${!selSvc.size||selSvc.has(s.name)?'':' off'}"><i class="dot" style="background:${s.color}"></i>${esc(s.name)}<em>${(cnt.get(s.name)||0).toLocaleString()}</em></span>`).join(''):'<span style="color:var(--muted)">CSVを読み込むとサービス種類の色が表示されます</span>'}
+function renderLegend(){const cnt=new Map();const mc=new Map();for(const f of visible){cnt.set(f.svc,(cnt.get(f.svc)||0)+1);if(f.moved)mc.set(f.svc,(mc.get(f.svc)||0)+1)}const ng=visible.filter(f=>!f.moved).length;$('lgNote').textContent='移行済み '+(visible.length-ng).toLocaleString()+'件（種類ごとの色）／不明（未移行） '+ng.toLocaleString()+'件';$('legend').innerHTML=svcList.length?`<span class="lg"><i class="dot" style="background:${DARK};outline:1px solid #888"></i>${NG}</span>`+svcList.map(s=>`<span class="lg${!selSvc.size||selSvc.has(s.name)?'':' off'}"><i class="dot" style="background:${s.color}"></i>${esc(s.name)}<em>${mvh(mc.get(s.name)||0)}${(cnt.get(s.name)||0).toLocaleString()}</em></span>`).join(''):'<span style="color:var(--muted)">CSVを読み込むとサービス種類の色が表示されます</span>'}
 /* ---------- 地図の描画 ---------- */
 const wrap = $('mapWrap'), cv = $('cv'), ctx = cv.getContext('2d'), tip = $('tip');
 let W = 0, H = 0, dpr = 1, k0 = 1, fitted = false;
@@ -518,7 +526,7 @@ function drawBars(){
     if (a.off) continue;
     const nm = full ? a.name : SHORT(a.name);
     ctx.font = '11px ' + FONT; const w1 = ctx.measureText(nm + ' ').width;
-    ctx.font = '600 12px ' + FONT; const w2 = ctx.measureText(String(a.n)).width;
+    ctx.font = '600 12px ' + FONT; const w2 = ctx.measureText((a.m+' / '+a.n)).width;
     const w = w1 + w2 + 10, lx = Math.min(Math.max(2, a.sx - w / 2), W - w - 2);
     let ly = a.rect.y - LH - 3, tries = 0;
     const clash = () => placed.some(p => lx < p.x + p.w + 2 && lx + w + 2 > p.x && ly < p.y + LH + 1 && ly + LH + 1 > p.y);
@@ -530,7 +538,7 @@ function drawBars(){
     ctx.fillStyle = 'rgba(0,0,0,.88)'; ctx.fillRect(lx, ly, w, LH);
     ctx.strokeStyle = '#4a4a4a'; ctx.lineWidth = 1; ctx.strokeRect(lx + .5, ly + .5, w - 1, LH - 1);
     ctx.font = '11px ' + FONT; ctx.fillStyle = '#bdbdbd'; ctx.fillText(nm + ' ', lx + 5, ly + LH / 2 + .5);
-    ctx.font = '600 12px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText(String(a.n), lx + 5 + w1, ly + LH / 2 + .5);
+    ctx.font = '600 12px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText((a.m+' / '+a.n), lx + 5 + w1, ly + LH / 2 + .5);
   }
   const sel = hover || pinned;
   if (sel && sel.isPref && sel.rect){
@@ -590,7 +598,7 @@ function draw(){
 function prefTipHTML(a){
   const top = a.segs.slice().sort((p, q) => q[1] - p[1]).slice(0, 6)
     .map(([ci, c]) => `<i class="dot" style="background:${svcList[ci] ? svcList[ci].color : '#888'}"></i>${esc(svcList[ci] ? svcList[ci].name : '')}　${c}`).join('<br>');
-  return `<dl><dt>都道府県</dt><dd>${esc(a.name || '（都道府県不明）')}</dd><dt>合計数</dt><dd>${a.n.toLocaleString()} 件</dd>` +
+  return `<dl><dt>都道府県</dt><dd>${esc(a.name || '（都道府県不明）')}</dd><dt>移行数 / 合計</dt><dd>${mvh(a.m)}${a.n.toLocaleString()} 件</dd>` +
     `<dt>導入％</dt><dd>${pct(a.share)}（総数 ${visible.length.toLocaleString()} 件）</dd></dl><p class="why">${top}</p>`;
 }
 function safeUrl(u){
