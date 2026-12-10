@@ -1,9 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>引っ越し完了お知らせチラシ</title>
-<script>
-// ▼ Apps ScriptのウェブアプリURL（末尾が /exec）を '' の間に貼り付けてください
-window.GAS_URL = 'https://script.google.com/macros/s/AKfycby1Pf3QLcb1AJWnQMtvRKd5FRE97WQw2Bm76X1wwLkr5AWyTCPup99g4CHuJ5ln_fDJ4A/exec';
-</script><style>
+<title>引っ越し完了お知らせチラシ</title><style>
 *{box-sizing:border-box}body{margin:0;background:#dfe8e6;font-family:"BIZ UDPGothic","Yu Gothic","Hiragino Sans",Meiryo,sans-serif;color:#3d2b1c}
 .bar{position:sticky;top:0;z-index:2;background:#fff;border-bottom:3px solid #6bb59b;padding:12px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-end}
 label{font-size:13px;font-weight:bold;display:block}textarea,input[type=text]{font:inherit;font-size:16px;padding:8px;border:1px solid #999;border-radius:6px;display:block;margin-top:4px}
@@ -26,12 +22,6 @@ dialog h2{font-size:17px;margin:0 0 10px}dialog input[type=text],dialog textarea
 .bar #nm{text-align:center;line-height:20px;padding:15px 8px 0}.bar #nm.two{padding-top:5px}
 .circle{position:absolute;border:0;border-radius:50%;background:transparent;padding:0}.circle:hover,.circle:focus-visible{outline:3px dashed #d9486e}
 @media print{.circle{display:none}}
-#reg.done{background:#e8730c}#reg:disabled{opacity:.6;cursor:wait}
-.bar label:has(#no){position:relative}.bar #no.ng{border:2px solid #d62828;outline:2px solid #d62828;outline-offset:-1px;background:#fff5f5}
-#noerr{position:absolute;top:100%;left:0;width:100%;text-align:center;color:#d62828;font-size:11px;line-height:12px}
-.foot{position:sticky;bottom:0;z-index:2;background:#fff;border-top:3px solid #6bb59b;padding:10px;text-align:center}
-.foot a{display:inline-block;background:#2f7d62;color:#fff;font-weight:bold;text-decoration:none;border-radius:6px;padding:10px 22px}
-@media print{.foot{display:none}}
 @page{size:A4 portrait;margin:0}
 @media print{body{background:#fff}.bar{display:none}.page{margin:0;width:210mm;height:296mm;display:flex;align-items:center;justify-content:center;overflow:hidden;break-after:page}
 .page.off{display:none}.page.last{break-after:auto}.sheet{width:198mm}.lk{outline:none}}
@@ -44,11 +34,9 @@ dialog h2{font-size:17px;margin:0 0 10px}dialog input[type=text],dialog textarea
 <button id="smp" class="sub">サンプル</button>
 <button id="imp">取引先取込・メール</button>
 <button id="pr">PDF出力</button>
-<button id="reg">登録完了</button>
 <input type="file" id="file" accept=".xlsx,.xls" hidden>
 </div>
 </div>
-<footer class="foot"><a href="kaigo_web_search.html" target="_blank" rel="noopener">WEBサービス利用事業所（当ツール使用）</a></footer>
 <dialog id="ed"><h2>丸枠内の編集</h2><label>見出し<input type="text" id="et"></label><label>本文（*で囲んだ部分は赤字）<textarea id="eb" rows="9"></textarea></label>
 <div class="act"><button class="sub" id="er">元に戻す</button><button class="sub" id="ec">キャンセル</button><button id="ok">反映</button></div></dialog>
 <dialog id="dlg"><h2 id="cnt"></h2><div class="list"><table><thead><tr><th>事業所名</th><th>メール</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -223,29 +211,4 @@ CIRC.forEach(([cx,cy,r],i)=>{
 $('ok').onclick=()=>{memo[cur]={t:$('et').value,b:$('eb').value};drawMemo(cur);$('ed').close()};
 $('er').onclick=()=>{memo[cur]=null;drawMemo(cur);$('ed').close()};
 $('ec').onclick=()=>$('ed').close();
-
-$('reg').onclick=async()=>{
- const b=$('reg'),name=$('nm').value.replace(/\s+/g,' ').trim(),no=$('no').value;
- if(!checkNo(true)){$('no').focus();return}
- if(!name){alert('事業所名を入力してください。');return}
- if(!window.GAS_URL){alert('登録先が未設定のため、まだ登録できません。\nApps ScriptのURLをHTMLに設定してください。');return}
- b.disabled=true;b.textContent='送信中…';
- try{
-  const r=await (await fetch(window.GAS_URL,{method:'POST',body:JSON.stringify({name,no})})).json();
-  if(!r.ok)throw new Error(r.error);
-  b.classList.add('done');
- }catch(x){alert('登録を確認できませんでした。スプレッドシートと設定を確認してください。\n'+x.message)}
- b.disabled=false;b.textContent='登録完了';
-};
-['nm','no'].forEach(i=>$(i).addEventListener('input',()=>$('reg').classList.remove('done')));
-
-const err=document.createElement('span');err.id='noerr';err.setAttribute('role','alert');$('no').after(err);
-function checkNo(required){
- const v=$('no').value,ng=(required||v!=='')&&!/^[0-9]{10}$/.test(v);
- $('no').classList.toggle('ng',ng);$('no').setAttribute('aria-invalid',ng);
- err.textContent=ng?'※半角数字10桁で入力してください':'';
- return !ng;
-}
-$('no').addEventListener('blur',()=>checkNo(false));
-$('no').addEventListener('input',()=>{if($('no').classList.contains('ng'))checkNo(false)});
 </script></body></html>
