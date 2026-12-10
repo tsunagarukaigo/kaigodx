@@ -20,6 +20,8 @@ dialog h2{font-size:17px;margin:0 0 10px}dialog input[type=text],dialog textarea
 .row2{flex-wrap:wrap;gap:12px}.row2 .chk{padding-bottom:0}.row2 .sub{padding:5px 12px}
 .bar #no{text-align:center}
 .bar #nm{text-align:center;line-height:20px;padding:15px 8px 0}.bar #nm.two{padding-top:5px}
+.circle{position:absolute;border:0;border-radius:50%;background:transparent;padding:0}.circle:hover,.circle:focus-visible{outline:3px dashed #d9486e}
+@media print{.circle{display:none}}
 @page{size:A4 portrait;margin:0}
 @media print{body{background:#fff}.bar{display:none}.page{margin:0;width:210mm;height:296mm;display:flex;align-items:center;justify-content:center;overflow:hidden;break-after:page}
 .page.off{display:none}.page.last{break-after:auto}.sheet{width:198mm}.lk{outline:none}}
@@ -35,6 +37,8 @@ dialog h2{font-size:17px;margin:0 0 10px}dialog input[type=text],dialog textarea
 <input type="file" id="file" accept=".xlsx,.xls" hidden>
 </div>
 </div>
+<dialog id="ed"><h2>丸枠内の編集</h2><label>見出し<input type="text" id="et"></label><label>本文（*で囲んだ部分は赤字）<textarea id="eb" rows="9"></textarea></label>
+<div class="act"><button class="sub" id="er">元に戻す</button><button class="sub" id="ec">キャンセル</button><button id="ok">反映</button></div></dialog>
 <dialog id="dlg"><h2 id="cnt"></h2><div class="list"><table><thead><tr><th>事業所名</th><th>メール</th></tr></thead><tbody id="tb"></tbody></table></div>
 <label>件名<input type="text" id="sj"></label><label>本文<textarea id="bd" rows="7"></textarea></label>
 <div class="act" id="a1"><button class="sub" data-x>閉じる</button><button id="go">配信へ進む</button></div>
@@ -75,7 +79,7 @@ function draw(){
  const no=$('no').value.normalize('NFKC').trim();
  const lines=names.map(t=>({t,s:46}));
  if(no)lines.push({t:'事業所番号：'+no,s:30});
- document.querySelectorAll('.sheet svg').forEach(v=>{
+ document.querySelectorAll('.sheet svg:not(.memo)').forEach(v=>{
   v.textContent='';const d=v.dataset;
   if(v.closest('#pg2')&&!$('c2').checked)return;
   const els=lines.map(l=>{const e=document.createElementNS('http://www.w3.org/2000/svg','text');
@@ -128,6 +132,7 @@ function jpeg(i){
  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const g=c.getContext('2d');
  g.drawImage(img,0,0);g.scale(c.width/912,c.height/1317);g.fillStyle='#3d2b1c';g.textAlign='center';
  v.querySelectorAll('text').forEach(t=>{g.font='bold '+t.getAttribute('font-size')+'px '+getComputedStyle(document.body).fontFamily;g.fillText(t.textContent,t.getAttribute('x'),t.getAttribute('y'),+v.dataset.w)});
+ memoCanvas(g,i);
  return {data:bytes(c.toDataURL('image/jpeg',.88).split(',')[1]),w:c.width,h:c.height};
 }
 function makePdf(ids){
@@ -166,4 +171,41 @@ $('mt').onclick=()=>{
  if(url.length>2000){$('msg').textContent='宛先や本文が長いため、この方法は使えません。「PDF添付で作成」を使ってください。';return}
  location.href=url;$('msg').textContent='メールソフトで内容を確認し、「送信」を押してください。';
 };
+
+const CIRC=[[208.5,544.0,185.5,'#ffffcc'],[208.5,588.5,185.5,'#ffffcc']];
+const BASE='２０２７年１月13日(水)以降、\n当事業所は介護WEBサービスで\nケアプランの送受信をします。\n\n当事業所と連携している皆様は、\n*今すぐ介護WEBサービスの登録*を\nお願いします。';
+const memo=[null,null],NS='http://www.w3.org/2000/svg';let cur=0;
+const el=(p,t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+function drawMemo(i){
+ const v=document.querySelector('#pg'+(i+1)+' .memo'),m=memo[i],[cx,cy,r,fill]=CIRC[i];v.textContent='';if(!m)return;
+ if(i===1)el(v,'rect',{x:50,y:685,width:315,height:82,fill:'#e7f3f2'});
+ el(v,'circle',{cx,cy,r:r+1,fill});
+ const lines=m.b.replace(/\s+$/,'').split('\n');
+ const k=Math.min(1,270/(lines.length*27||1));
+ const put=(str,y,size,color,max)=>{const t=el(v,'text',{x:cx,y,'text-anchor':'middle','font-size':size,fill:color});
+  str.split('*').forEach((x,j)=>{el(t,'tspan',j%2?{fill:'#d9486e'}:{}).textContent=x});
+  const w=t.getComputedTextLength();if(w>max)t.setAttribute('font-size',size*max/w)};
+ put(m.t,cy-r+60,34,'#3a6b5a',r*1.3);
+ const top=cy-r+90+(270-lines.length*27*k)/4;
+ lines.forEach((l,j)=>put(l,top+(j+.8)*27*k,20*k,'#3d2b1c',r*1.82));
+}
+function memoCanvas(g,i){
+ const v=document.querySelector('#pg'+i+' .memo'),c=v.querySelector('circle');if(!c)return;
+ const [cx,cy,r,fill]=CIRC[i-1];if(i===2){g.fillStyle='#e7f3f2';g.fillRect(50,685,315,82)}
+ g.fillStyle=fill;g.beginPath();g.arc(cx,cy,r+1,0,7);g.fill();g.textAlign='left';
+ v.querySelectorAll('text').forEach(t=>{g.font='bold '+t.getAttribute('font-size')+'px '+getComputedStyle(document.body).fontFamily;
+  let x=cx-g.measureText(t.textContent).width/2;
+  [...t.children].forEach(s=>{g.fillStyle=s.getAttribute('fill')||t.getAttribute('fill');g.fillText(s.textContent,x,t.getAttribute('y'));x+=g.measureText(s.textContent).width})});
+}
+CIRC.forEach(([cx,cy,r],i)=>{
+ const sh=document.querySelector('#pg'+(i+1)+' .sheet');
+ el(sh,'svg',{viewBox:'0 0 912 1317',class:'memo'});
+ const b=document.createElement('button');b.className='circle';b.title='クリックして編集';b.setAttribute('aria-label',(i+1)+'枚目の丸枠を編集');
+ b.style.cssText=`left:${(cx-r)/9.12}%;top:${(cy-r)/13.17}%;width:${r*2/9.12}%;height:${r*2/13.17}%`;
+ b.onclick=()=>{cur=i;const m=memo[i]||{t:'お願い',b:BASE+(i?'\n登録状況（予定・完了目途）を\n本紙下部の空欄にご記入の上\nご返答いただけますと幸いです。':'')};$('et').value=m.t;$('eb').value=m.b;$('ed').showModal()};
+ sh.appendChild(b);
+});
+$('ok').onclick=()=>{memo[cur]={t:$('et').value,b:$('eb').value};drawMemo(cur);$('ed').close()};
+$('er').onclick=()=>{memo[cur]=null;drawMemo(cur);$('ed').close()};
+$('ec').onclick=()=>$('ed').close();
 </script></body></html>
