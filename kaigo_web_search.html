@@ -157,13 +157,14 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rankrow{display:grid;grid-template-columns:3em 15em minmax(0,1fr) 4em;align-items:center;gap:10px;height:30px;cursor:pointer}.rankrow:hover{background:#161616}.rankrow.open{background:#1a1a1a}
 .rankrow .rn{color:#888;text-align:right}.rankrow .rname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rankbar{height:18px;background:#222;border:1px solid #333;position:relative}.rankbar i{display:block;height:100%;background:#fff}.ranknum{text-align:right;font-weight:700}.ranklist{margin-top:18px}.rankgroup>td{padding:0!important;border-bottom:1px solid var(--line2)}.rankhead{display:grid;grid-template-columns:3em 15em 1fr auto;gap:10px;align-items:center;padding:11px 10px;cursor:pointer}.rankhead:hover{background:#151515}.rankhead .arrow{width:1em;color:#aaa}.rankhead .rn{color:#888;text-align:right}.rankhead .rname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rankhead .rnum{font-weight:700;white-space:nowrap}.ranksites{display:none;padding:0 12px 12px 38px;background:#0b0b0b}.rankgroup.open .ranksites{display:block}.ranksite{display:grid;grid-template-columns:7em 1fr 11em;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #1c1c1c;font-size:12px}.ranksite .svc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ranksite .addr{color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ranksite .mappos{text-align:center;color:#aaa}
 .mvn{color:#6fe0ae;font-style:normal;font-weight:600}.mvn::after{content:" / ";color:#777;font-weight:400}
+.conf.box{white-space:normal}.top .conf.box a{color:#8ab4ff;text-decoration:underline}
 </style>
 </head>
 <body>
 
 <header class="top">
   <h1>介護WEBサービス検索</h1>
-  <a href="https://www.mhlw.go.jp/stf/kaigo-kouhyou_opendata.html" target="_blank"><span class="conf">介護サービス情報の公表システムデータのオープンデータ_2026年６月末時点</span></a>
+  <span class="conf box"><a href="https://www.mhlw.go.jp/stf/kaigo-kouhyou_opendata.html" target="_blank" rel="noopener">介護サービス情報の公表システムデータのオープンデータ_2026年６月末時点</a>をもとに、<a href="https://tsunagarukaigo.github.io/kaigodx/carep.html" target="_blank" rel="noopener">引っ越し完了お知らせチラシ</a>機能を使って登録完了した事業所が検索できます</span>
     <div class="seg" id="mv" role="group" aria-label="移行状況"><button type="button" data-mv="" aria-pressed="true">すべて</button><button type="button" data-mv="1" aria-pressed="false">移行済み</button><button type="button" data-mv="0" aria-pressed="false">不明（未移行）</button></div>
   <button class="ghost" type="button" id="reload">移行状況を更新</button><span class="fname" id="mvInfo" style="max-width:none">移行リストを読込中…</span>
   <div class="stats" id="stats"></div>
