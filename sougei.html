@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ひだまり送迎レース</title>
+<title>デイサービスつながるの 嗚呼！送迎の日々</title>
 <meta name="claude:search" content="スーパーファミコンのマリオカート風の疑似3Dレースゲーム。デイサービスの送迎車ハイエースを運転し、8時から10時までの間に町でお年寄りを乗せてゴールの施設を目指す。ステージが進むほど道が複雑になり、車や歩行者が増え、同乗者は最大16名になる。左右・ブレーキ・バック・アクセルのボタンで操作し、動けなくなったらJAFを呼べる。">
 <style>
 :root{--u:1px;--gold:#ffd23f;--red:#e8433a;--green:#33b858}
@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:#0d1024;overflow:hidden;touch-action:n
 #loadFill{display:block;height:100%;width:0;background:#ffd23f}
 #big{left:0;right:0;top:calc(var(--u)*62);text-align:center;font-size:calc(var(--u)*54);color:var(--gold);display:none;letter-spacing:calc(var(--u)*2);-webkit-text-stroke:calc(var(--u)*2) #000;text-shadow:calc(var(--u)*3) calc(var(--u)*3) 0 #c4531a}
 #big.show{display:block;animation:popc .3s ease-out}
-#mute{pointer-events:auto;left:50%;top:calc(var(--u)*3);transform:translateX(-50%);font-size:calc(var(--u)*10);padding:calc(var(--u)*1) calc(var(--u)*6);background:rgba(15,20,50,.7);color:#fff;border:calc(var(--u)*1) solid #888;border-radius:calc(var(--u)*8);font-family:inherit;display:none}
+#mute{pointer-events:auto;right:calc(var(--u)*4);top:calc(var(--u)*71);width:calc(var(--u)*62);white-space:nowrap;font-size:calc(var(--u)*10);padding:calc(var(--u)*1) calc(var(--u)*6);background:rgba(15,20,50,.7);color:#fff;border:calc(var(--u)*1) solid #888;border-radius:calc(var(--u)*8);font-family:inherit;display:none}
 #ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,40,.62);z-index:5}
 #ov.hide{display:none}
 .card{width:88%;max-height:94%;overflow:auto;background:linear-gradient(#222a6a,#141846);border:calc(var(--u)*3) solid var(--gold);border-radius:calc(var(--u)*10);padding:calc(var(--u)*8) calc(var(--u)*12);text-align:center;box-shadow:0 calc(var(--u)*4) 0 #000}
@@ -56,7 +56,11 @@ html,body{margin:0;height:100%;background:#0d1024;overflow:hidden;touch-action:n
 .card p,.card li{font-size:calc(var(--u)*8.5);line-height:1.45;margin:calc(var(--u)*3) 0;text-align:left}
 .card ul{margin:calc(var(--u)*3) 0;padding-left:calc(var(--u)*14)}
 .card .row{display:flex;gap:calc(var(--u)*10);align-items:center;justify-content:center}
-#vanTitle{width:calc(var(--u)*66);height:calc(var(--u)*53);image-rendering:pixelated}
+#vanTitle{display:block;width:100%;max-width:calc(var(--u)*220);margin:calc(var(--u)*4) auto;image-rendering:pixelated;border:calc(var(--u)*2) solid #000;border-radius:calc(var(--u)*6)}
+.card h1 small{display:block;font-size:calc(var(--u)*11);color:#fff;text-shadow:1px 1px 0 #000}
+.wxs{margin:calc(var(--u)*4) calc(var(--u)*8) 0;font-size:calc(var(--u)*11)}
+.wxs input{pointer-events:auto;touch-action:none;width:100%;height:calc(var(--u)*22);margin:0;accent-color:#ffd23f}
+.wxs div{display:flex;justify-content:space-between;font-size:calc(var(--u)*8);color:#9fd2ff}
 .go{pointer-events:auto;font-family:inherit;font-weight:bold;font-size:calc(var(--u)*14);color:#3a2000;background:linear-gradient(#ffe36a,#ffb21f);border:calc(var(--u)*2) solid #000;border-radius:calc(var(--u)*8);padding:calc(var(--u)*4) calc(var(--u)*18);box-shadow:0 calc(var(--u)*3) 0 #a85c00;cursor:pointer;margin:calc(var(--u)*4) calc(var(--u)*3) 0}
 .go.sub{font-size:calc(var(--u)*10);background:linear-gradient(#dfe6ff,#9fb0ee);box-shadow:0 calc(var(--u)*3) 0 #5b6aa8}
 .go:active{transform:translateY(calc(var(--u)*2));box-shadow:0 calc(var(--u)*1) 0 #a85c00}
@@ -86,6 +90,15 @@ html,body{margin:0;height:100%;background:#0d1024;overflow:hidden;touch-action:n
 }
 @media (display-mode:standalone){:root{--top:env(safe-area-inset-top,0px)!important}}
 .card{touch-action:pan-y}
+.hb{pointer-events:auto;font-family:inherit;font-weight:bold;font-size:calc(var(--u)*9);color:#fff;background:rgba(15,20,50,.82);border:calc(var(--u)*1.5) solid #6aa8ff;border-radius:calc(var(--u)*8);padding:0;height:calc(var(--u)*17);line-height:1;white-space:nowrap;display:none}
+#helpBtn{right:calc(var(--u)*4);top:calc(var(--u)*98);width:calc(var(--u)*62)}
+#naviBtn{left:calc(var(--u)*4);top:calc(var(--u)*98);width:calc(var(--u)*78)}
+#naviBtn[aria-pressed="true"]{background:#0a8f5a;border-color:#8dffc4}
+#help{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,14,40,.75);z-index:6;padding-top:var(--top,0px)}
+.hr{display:flex;align-items:center;gap:calc(var(--u)*6);text-align:left;font-size:calc(var(--u)*8.5);line-height:1.4;padding:calc(var(--u)*4) 0;border-bottom:1px dashed #5a64b0}
+.hr .il{flex:none;width:calc(var(--u)*60);display:flex;justify-content:center;gap:2px}
+.hr canvas{width:100%;image-rendering:pixelated}
+.il i{font-style:normal;background:#3d46a0;border:2px solid #000;border-radius:6px;padding:2px 4px}
 button{touch-action:manipulation}
 .wx{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*3);margin:calc(var(--u)*3) 0}
 .wx button{pointer-events:auto;font-family:inherit;font-size:calc(var(--u)*9);color:#fff;background:#333c80;border:calc(var(--u)*2) solid #000;border-radius:calc(var(--u)*5);padding:calc(var(--u)*4) calc(var(--u)*6)}
@@ -120,8 +133,11 @@ button{touch-action:manipulation}
    <div id="toast"></div>
    <div id="load"><span id="loadName"></span><div class="bar"><i id="loadFill"></i></div></div>
    <div id="big"></div>
-   <button id="mute" type="button">🔊 BGM</button>
+   <button id="mute" type="button">🔈ON</button>
+   <button id="helpBtn" class="hb" type="button">❓ 遊び方</button>
+   <button id="naviBtn" class="hb" type="button" aria-pressed="false">🗺 カーナビ</button>
   </div>
+  <div id="help"><div class="card" id="helpCard"></div></div>
   <div id="ov">
    <div class="card" id="card"></div>
   </div>
@@ -364,7 +380,7 @@ function barricade(){return mk(52,28,g=>{
  rc(g,'rgba(0,0,0,.25)',4,26,44,2)})}
 function dayBuilding(label,small){return mk(100,72,g=>{
  rc(g,'#f6e8b8',4,22,92,50);rc(g,'#e0792a',0,10,100,14);rc(g,'#c4531a',0,22,100,3);
- rc(g,'#fff',14,2,72,14);rc(g,'#e0792a',14,2,72,1);
+ rc(g,'#fff',0,2,100,14);rc(g,'#e0792a',0,2,100,1);
  g.fillStyle='#d4531a';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText(label,50,13);
  for(let i=0;i<4;i++)rc(g,'#bfe3f5',10+i*22,32,14,12);
  rc(g,'#7a4a24',40,48,20,24);rc(g,'#bfe3f5',43,50,14,20);rc(g,'#fff',49,50,2,20);
@@ -375,7 +391,7 @@ function dayBuilding(label,small){return mk(100,72,g=>{
 function archSprite(){return mk(130,76,g=>{
  rc(g,'#fff',0,12,10,64);rc(g,'#fff',120,12,10,64);rc(g,'#2a6fdb',0,0,130,24);rc(g,'#fff',0,24,130,3);
  for(let i=0;i<26;i++)rc(g,i%2?'#222':'#fff',i*5,27,5,4);
- g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText('ひだまり デイサービス',65,11);
+ g.fillStyle='#fff';g.font='bold 12px sans-serif';g.textAlign='center';g.fillText('つながるデイサービス',65,11);
  g.fillStyle='#ffd23f';g.font='bold 11px sans-serif';g.fillText('G O A L',65,22);
  rc(g,'rgba(0,0,0,.2)',0,72,130,4)})}
 const beaconCache={};
@@ -392,7 +408,7 @@ const BLD=[
  {img:conv(),ww:74},{img:office(),ww:56}
 ];
 const SPR_TREE=tree(),SPR_PINE=pine(),SPR_POLE=pole(),SPR_BARR=barricade();
-const SPR_DAY=dayBuilding('デイサービス ひだまり'),SPR_DEPOT=dayBuilding('ひだまり 車庫',true),SPR_ARCH=archSprite(),SPR_ARROW=arrowSprite();
+const SPR_DAY=dayBuilding('つながるデイサービス'),SPR_DEPOT=dayBuilding('つながる 車庫',true),SPR_ARCH=archSprite(),SPR_ARROW=arrowSprite();
 const SPR_HOUSE_E=[house('#e87aa0','#f8efdc'),house('#6aa0e0','#f4ecd8'),house('#e0a040','#f6efe0')];
 
 /* ---------- floor texture ---------- */
@@ -532,6 +548,28 @@ function buildScenery(){
 let state='title',T=0,gameMin=0,readyT=0,accidents=0,pax=0,endT=0,shown=false,hintT=0,goalMsgT=0,wallCd=0,jafT=0,jafUses=0;
 const P={x:228,y:2400,a:-Math.PI/2,v:0,s:0,steer:0};
 let swipe=0;
+/* 損傷：dmg=ぶつかった回数、repair=修理代（円・板金修理の相場を参考にした概算） */
+let dmg=0,repair=0,smokeT=0,fx=[];
+const COST={wall:35000,ped:40000,bike:40000,moto:60000,car:100000,truck:180000};
+function addDamage(kind){
+ dmg++;repair+=COST[kind]||COST.car;
+ const col=['#f6f6f8','#e4e4ea','#c9c9cf','#8b8f99','#e03030','#9fd2ff','#161616','#38a3e8'];
+ for(let i=0;i<14+Math.min(dmg,8)*2;i++)fx.push({t:'part',x:Math.random()*40-20,y:-8-Math.random()*28,vx:Math.random()*180-90,vy:-50-Math.random()*130,rot:Math.random()*6,vr:Math.random()*16-8,w:2+Math.random()*5,h:1+Math.random()*3,col:col[(Math.random()*col.length)|0],life:1.1});
+}
+function updateFx(dt){
+ if(dmg>=4){smokeT+=dt*Math.min(30,(dmg-2)*4);while(smokeT>=1){smokeT--;fx.push({t:'smoke',x:Math.random()*24-12,y:-34,vx:Math.random()*16-8,vy:-22-Math.random()*20,r:3,dark:dmg>=6,life:1.3})}}
+ for(const q of fx){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.t==='part'){q.vy+=320*dt;q.rot+=q.vr*dt}else q.r+=9*dt}
+ fx=fx.filter(q=>q.life>0);if(fx.length>250)fx.splice(0,fx.length-250);
+}
+function drawFx(){
+ const cx=W/2,cy=HOR+CAMH*FOCAL/CAMBACK;
+ for(const q of fx){
+  g.save();g.translate(cx+q.x,cy+q.y);
+  if(q.t==='part'){g.globalAlpha=Math.min(1,q.life*2);g.rotate(q.rot);g.fillStyle=q.col;g.fillRect(-q.w/2,-q.h/2,q.w,q.h)}
+  else{g.globalAlpha=Math.min(.6,q.life*.55);g.fillStyle=q.dark?'#2b2b30':'#8d8d96';g.beginPath();g.arc(0,0,q.r,0,7);g.fill()}
+  g.restore();
+ }
+}
 const cam={x:0,y:0,a:-Math.PI/2};
 const input={left:false,right:false,brake:false,gas:false,back:false};
 let vehicles=[],peds=[];
@@ -588,6 +626,7 @@ function spawnTraffic(){
 }
 function resetWorld(){
  P.x=START.x;P.y=START.y;P.a=-Math.PI/2;P.v=0;P.s=0;P.steer=0;cam.a=P.a;
+ dmg=0;repair=0;smokeT=0;fx=[];
  gameMin=0;accidents=0;pax=0;shown=false;endT=0;goalMsgT=0;hintT=0;jafT=0;jafUses=0;
  for(const e of stops){e.x=e.hx;e.y=e.hy;e.state='wait';e.dmax=1;e.prog=0;e.loadT=0}
  spawnTraffic();
@@ -716,6 +755,7 @@ function renderFloor(){
 }
 function drawVan(c,ox,oy,o){
  c.save();c.translate(ox,oy);if(o.tilt)c.rotate(o.tilt);
+ const k=Math.min(o.dmg||0,7);if(k)c.transform(1+k*.012,0,-k*.014,1-k*.018,0,0);
  const q=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
  q('rgba(0,0,0,.35)',-25,-3,50,6);
  q('#161616',-20,-10,9,10);q('#161616',11,-10,9,10);q('#444',-18,-8,3,3);q('#444',13,-8,3,3);
@@ -729,8 +769,21 @@ function drawVan(c,ox,oy,o){
  c.fillStyle='#ffb02a';c.beginPath();c.arc(0,-19,3.6,0,7);c.fill();q('#ff7a1a',-1,-23,2,1);
  q('#38a3e8',-22,-14,44,3);q('#ff9f1c',-22,-11,44,1);
  q('#fff',-6,-9,12,5);q('#2a8a4a',-6,-9,12,1);q('#2a8a4a',-6,-5,12,1);
- q('#8b8f99',-22,-7,44,4);
+ if((o.dmg||0)<4)q('#8b8f99',-22,-7,44,4);
+ if(o.dmg)drawDamage(c,o.dmg,q);
  c.restore();
+}
+function drawDamage(c,d,q){
+ const poly=(col,p)=>{c.fillStyle=col;c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.fill()};
+ const line=p=>{c.strokeStyle='#fff';c.lineWidth=.8;c.beginPath();for(let i=0;i<p.length;i+=4){c.moveTo(p[i],p[i+1]);c.lineTo(p[i+2],p[i+3])}c.stroke()};
+ const dent=(x,y,r)=>{poly('#8a8d99',[x-r,y,x-r*.3,y-r*.7,x+r,y-r*.2,x+r*.4,y+r*.6,x-r*.5,y+r*.5]);poly('#c3c5cf',[x-r*.5,y,x+r*.6,y-r*.2,x,y+r*.4])};
+ dent(-13,-19,5);
+ if(d>=2){line([5,-34,10,-29,10,-29,15,-33,10,-29,9,-25]);dent(11,-15,5)}
+ if(d>=3){q('#222',17,-30,5,7);dent(-6,-24,4)}
+ if(d>=4){c.save();c.translate(-22,-7);c.rotate(.14);c.fillStyle='#8b8f99';c.fillRect(0,0,44,4);c.restore();dent(14,-22,6)}
+ if(d>=5){poly('#70737e',[-12,-39,-4,-34,3,-39]);line([-15,-34,-9,-29,-9,-29,-4,-35,-9,-29,-11,-25]);dent(-15,-12,6)}
+ if(d>=6)for(let i=0;i<5;i++){const x=-16+i*8,h=8+Math.sin(T*17+i*2.1)*4+Math.min(d-6,3)*2,b=i%2?-36:-20;
+  poly('#ff5a1f',[x-5,b,x+Math.sin(T*11+i)*2,b-h*1.5,x+5,b]);poly('#ffd23f',[x-2.5,b,x,b-h*.8,x+2.5,b])}
 }
 function tiltOf(){return clamp(angDiff(P.a,cam.a)*.9+P.steer*.05,-.22,.22)}
 
@@ -749,7 +802,7 @@ function drawItems(){
   const sc=it.sc,sy=HOR+CAMH*sc-it.lift*sc;
   if(it.van){
    const b=Math.sin(T*28)*(Math.abs(P.v)>5?.8:0.2);
-   drawVan(g,W/2,HOR+CAMH*FOCAL/CAMBACK+b,{brake:(input.brake||input.back)&&state==='play',tilt:tiltOf(),heads:pax});continue}
+   drawVan(g,W/2,HOR+CAMH*FOCAL/CAMBACK+b,{brake:(input.brake||input.back)&&state==='play',tilt:tiltOf(),heads:pax,dmg});continue}
   const w=Math.max(1,Math.round(it.ww*sc)),h=Math.max(1,Math.round(it.wh*sc));
   g.globalAlpha=it.alpha;
   if(it.shadow){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(Math.round(it.sx-w*.45),Math.round(sy-h*.04),Math.round(w*.9),Math.max(1,Math.round(h*.08)))}
@@ -828,7 +881,7 @@ function updatePlayer(dt){
  else{
   const imp=Math.hypot(P.v,P.s);P.s*=-.3;
   if(move(nx,P.y)){P.x=nx;P.v*=.93}else if(move(P.x,ny)){P.y=ny;P.v*=.93}else P.v*=.4;
-  if(imp>55&&wallCd<=0){wallCd=.8;sfx.scrape();shake();addPenalty(1);toast('ガリッ！ 壁にぶつかった… <b>+1分</b>','bad',1.4)}
+  if(imp>55&&wallCd<=0){wallCd=.8;addDamage('wall');sfx.scrape();shake();addPenalty(1);toast('ガリッ！ 壁にぶつかった… <b>+1分</b>','bad',1.4)}
  }
  wallCd-=dt;
 }
@@ -886,7 +939,7 @@ function collide(){
 function crash(o){
  if(o.cd>0)return;o.cd=1.2;
  const sp=Math.abs(P.v);if(sp<22)return;
- accidents++;
+ accidents++;addDamage(o.k);
  let pen,msg;
  if(o.k==='ped'){pen=8;P.v=0;o.down=3;msg='歩行者に接触！ ごめんなさい… <b>+8分</b>'}
  else if(o.k==='bike'||o.k==='moto'){pen=5;P.v*=.15;o.down=3;o.v=0;msg=(o.k==='bike'?'自転車':'バイク')+'と接触！ <b>+5分</b>'}
@@ -933,7 +986,7 @@ function updateCam(dt){
 }
 /* JAF */
 function callJAF(){
- if(state!=='play')return;
+ if(state!=='play'||paused)return;
  if(jafT<=0){jafT=2.6;el.jaf.classList.add('armed');el.jaf.textContent='もう一度タップでJAFを呼ぶ！';return}
  jafT=0;el.jaf.classList.remove('armed');el.jaf.textContent='🚙 JAFを呼ぶ (+10分)';
  let best=null;
@@ -956,7 +1009,7 @@ function callJAF(){
  toast('🚙 JAFが到着！ 道路に戻しました <b>+10分</b>','bad',2.4);
 }
 function update(dt){
- T+=dt;
+ T+=dt;updateFx(dt);
  if(toastT>0){toastT-=dt;if(toastT<=0)el.toast.className=''}
  if(bigT>0){bigT-=dt;if(bigT<=0)el.big.className=''}
  if(jafT>0){jafT-=dt;if(jafT<=0){el.jaf.classList.remove('armed');el.jaf.textContent='🚙 JAFを呼ぶ (+10分)'}}
@@ -999,7 +1052,7 @@ function finish(ok){
  if(state==='end')return;
  state='end';endT=0;shown=false;
  const used=Math.min(gameMin,LIMIT_MIN);
- result={ok,min:used,pax,acc:accidents,jaf:jafUses,stage};
+ result={ok,min:used,pax,acc:accidents,jaf:jafUses,stage,repair};
  el.load.style.display='none';
  if(ok){sfx.fanfare();bigText('GOAL!',3);saveStage(Math.min(10,stage+1))}else{sfx.sad();bigText('TIME UP',3)}
 }
@@ -1022,6 +1075,7 @@ function showResult(){
   +'<div class="stat"><span>到着時刻</span><b>'+(r.ok?clockStr(r.min):'—')+'</b></div>'
   +'<div class="stat"><span>お迎えしたお年寄り</span><b>'+r.pax+' / '+totalPax+' 人</b></div>'
   +'<div class="stat"><span>接触事故 / JAF</span><b>'+r.acc+' 回 / '+r.jaf+' 回</b></div>'
+  +'<div class="stat"><span>修理費用</span><b>'+r.repair.toLocaleString('ja-JP')+'円</b></div>'
   +'<p style="text-align:center">'+comment+'</p>'+btns;
  el.card.insertAdjacentHTML('beforeend','<button class="go sub" id="toTitle" type="button">天気をえらび直す</button>');
  el.ov.classList.remove('hide');
@@ -1040,6 +1094,7 @@ function updateHud(){
  setText('pn',el.paxN,String(pax));setText('pt',el.paxT,String(totalPax));setText('sl',el.stageLbl,'ステージ'+stage);
  let tx=GOAL.x,ty=GOAL.y,name='ゴール',bd=1e9;
  for(const e of stops)if(e.state!=='boarded'){const d=Math.hypot(e.hx-P.x,e.hy-P.y);if(d<bd){bd=d;tx=e.hx;ty=e.hy;name=e.n>1?'お迎え×'+e.n:'お迎え'}}
+ if(route){tx=route.t.x;ty=route.t.y;name=route.t.name}
  const d=Math.hypot(tx-P.x,ty-P.y),ang=Math.atan2(ty-P.y,tx-P.x)-cam.a;
  el.arrow.style.transform='rotate('+(ang*180/Math.PI)+'deg)';
  setText('n',el.navtxt,'→ '+name+'\nあと '+Math.round(d*.12)+'m');
@@ -1061,18 +1116,37 @@ function drawMini(){
 
 /* ---------- flow ---------- */
 function titleHtml(){
- const sv=loadStage();
- el.card.innerHTML='<h1>ひだまり送迎レース</h1><h2>デイサービスの送迎車で町を駆けぬけろ！</h2>'
-  +'<div class="row"><canvas id="vanTitle" width="60" height="48"></canvas><ul><li><b>8:00</b> 出発 → <b>10:00</b> までにゴールへ</li><li>お年寄りを各拠点でお迎え（ステージが進むと最大<b>16名</b>！）</li><li>ステージが進むほど道は<b>複雑</b>、車と歩行者も<b>増える</b>よ</li></ul></div>'
-  +'<p>◀ ▶ か画面の左右スワイプでハンドル／アクセル／ブレーキ／バック（キーボード：矢印キー、Bでバック）<br>お年寄りの近くで止まると乗り込みます。壁にハマったら <b>JAF</b>（+10分）で道路に戻してくれます。日本は<b>左側通行</b>です。</p>'
-  +'<h2>天気をえらぶ（雪の日は路面がツルツル！）</h2><div class="wx">'+WX.map((w,i)=>'<button type="button" data-s="'+i+'" aria-pressed="'+(i===snow)+'">'+(i?'❄ ':'☀ ')+w+'</button>').join('')+'</div>'
+ const sv=loadStage(),label=()=>(snow?'❄ ':'☀ ')+WX[snow];
+ el.card.innerHTML='<h1><small>デイサービスつながるの</small>嗚呼！送迎の日々</h1>'
+  +'<canvas id="vanTitle" width="160" height="72"></canvas>'
+  +'<div class="wxs"><b id="wxName">'+label()+'</b><input id="wxRange" type="range" min="0" max="4" step="1" value="'+snow+'" aria-label="天気"><div><span>☀ 晴れ</span><span>猛吹雪 ❄</span></div></div>'
   +'<button class="go" id="startBtn" type="button">ステージ1からスタート</button>'
   +(sv>1?'<button class="go sub" id="contBtn" type="button">つづきから（ステージ'+sv+'）</button>':'');
- const c=$('#vanTitle').getContext('2d');c.imageSmoothingEnabled=false;drawVan(c,30,46,{heads:3});
- const wx=document.querySelectorAll('.wx button');
- wx.forEach(b=>b.addEventListener('click',()=>{snow=+b.dataset.s;setView();wx.forEach(o=>o.setAttribute('aria-pressed',o===b))}));
+ $('#wxRange').addEventListener('input',e=>{snow=+e.target.value;$('#wxName').textContent=label();setView()});
  $('#startBtn').addEventListener('click',()=>startStage(1));
  const cb=$('#contBtn');if(cb)cb.addEventListener('click',()=>startStage(sv));
+}
+/* タイトルのゆっくり送迎アニメ（直進→左→直進→右→ブレーキで停車） */
+let tDist=0,tCurve=0,tLast=0;
+function drawTitle(cv2){
+ const c=cv2.getContext('2d'),t=T%16,dt=clamp(T-tLast,0,.05);tLast=T;
+ const stop=t>12.5&&t<15,brake=t>11.3&&t<15;
+ const sp=stop?0:t>11.3&&t<=12.5?(12.5-t)/1.2:t>=15?t-15:1;
+ const want=t>2.5&&t<5?-1:t>7&&t<9.5?1:0;
+ tCurve+=(want-tCurve)*Math.min(1,dt*2);tDist+=sp*dt*30;
+ const q=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+ q(snow?'#aab6c6':'#8fcaf5',0,0,160,26);q(snow?'#eef2f8':'#5aa648',0,26,160,46);
+ for(let y=26;y<72;y++){
+  const d=(y-26)/46,x=80+tCurve*(1-d)*(1-d)*70,w=8+d*66,z=100/(y-22)*12+tDist*.6;
+  q(snow?'#9fb6cf':'#4b4c56',x-w,y,w*2,1);q('#eee',x-w,y,1+d*2,1);q('#eee',x+w,y,1+d*2,1);
+  if(z%12<6)q('#eee',x+w*.55,y,1+d*2,1);
+ }
+ const hy=30+((tDist*.8)%60);
+ q('#f4ead2',8-(hy-30)*.3,hy-12,16,12);q('#d9534f',6-(hy-30)*.3,hy-17,20,6);
+ if(brake)c.drawImage(elderSprite(0,0),28,46);
+ const x=80+tCurve*14;
+ drawVan(c,x,68,{heads:brake&&!stop?2:3,brake,tilt:tCurve*.09});
+ if(stop){c.fillStyle='#fff';c.fillRect(100,14,56,14);c.fillStyle='#c4531a';c.font='bold 8px sans-serif';c.fillText('おはよう♪',107,24)}
 }
 function buildStage(n){stage=n;setView();genStage(n);buildTexture();buildScenery();resetWorld();updateCam(1)}
 function startStage(n){
@@ -1080,13 +1154,103 @@ function startStage(n){
  el.card.innerHTML='<h1>ステージ'+n+'</h1><h2>じゅんび中…</h2>';el.ov.classList.remove('hide');
  setTimeout(()=>{
   buildStage(n);const S=STAGES[n-1];
-  el.ov.classList.add('hide');el.mute.style.display='block';el.load.style.display='none';
+  el.ov.classList.add('hide');el.mute.style.display='block';$('#helpBtn').style.display=$('#naviBtn').style.display='block';el.load.style.display='none';
   state='ready';readyT=0;
   toast('<b>ステージ'+n+'</b>：同乗者 <b>'+S.pax+'名</b> ／ お迎え <b>'+S.stops+'か所</b><br>天気：'+WX[snow]+(snow?'（路面凍結！）':''),'',3.2);
  },40);
 }
-el.mute.addEventListener('click',()=>{AU.on=!AU.on;el.mute.textContent=(AU.on?'🔊':'🔇')+' BGM';if(AU.master)AU.master.gain.value=AU.on?.55:0});
+el.mute.addEventListener('click',()=>{AU.on=!AU.on;el.mute.textContent=AU.on?'🔈ON':'🔇OFF';if(AU.master)AU.master.gain.value=AU.on?.55:0});
 el.jaf.addEventListener('click',()=>{audioInit();callJAF()});
+
+/* ---------- 遊び方・カーナビ ---------- */
+let paused=false,navi=false,route=null;
+function openHelp(){
+ paused=true;for(const k in input)input[k]=false;swipe=0;swId=null;
+ if(AU.engG)AU.engG.gain.setValueAtTime(0,AU.ctx.currentTime);
+ const row=(il,t)=>'<div class="hr"><div class="il">'+il+'</div><div>'+t+'</div></div>',cvs=id=>'<canvas id="'+id+'" width="64" height="48"></canvas>';
+ $('#helpCard').innerHTML='<h2>遊び方（説明中は時間が止まります）</h2>'
+  +row('<i>◀</i><i>▶</i>','<b>ハンドル</b><br>ボタンか、画面を左右にスワイプ')
+  +row('<i style="background:#1f9a3a">▲</i><i style="background:#c42a20">■</i><i style="background:#d9791a">▼</i>','<b>アクセル・ブレーキ・バック</b><br>雪の日は滑るので早めにブレーキ')
+  +row(cvs('h1c'),'<b>お迎え</b><br>お年寄りの近くで停車すると乗車します。左側通行で寄せましょう')
+  +row(cvs('h2c'),'<b>ゴール</b><br>8:00出発。10:00までに全員を乗せて、つながるデイサービスへ')
+  +row(cvs('h3c'),'<b>事故に注意</b><br>ぶつかると時間が増え、修理費用がかかります')
+  +row('🗺<i style="background:#0a8f5a">〉〉〉</i>','<b>カーナビ</b><br>次のお迎え先までの道を路面に表示')
+  +row('🚙','<b>JAF（+10分）</b><br>動けなくなったら2回タップ')
+  +'<button class="go" id="helpClose" type="button">とじる</button>';
+ $('#help').style.display='flex';
+ const ctx=id=>{const c=$(id).getContext('2d');c.imageSmoothingEnabled=false;return c};
+ let c=ctx('#h1c');drawVan(c,40,46,{heads:1,brake:true});c.drawImage(elderSprite(0,0),2,22);
+ c=ctx('#h2c');c.drawImage(SPR_ARCH,0,5,64,38);
+ c=ctx('#h3c');drawVan(c,32,46,{dmg:5});
+ $('#helpClose').addEventListener('click',()=>{paused=false;$('#help').style.display='none'});
+}
+function makeRoute(){
+ const idx=(v,n)=>clamp(Math.floor((v-R0)/SP),0,n),gx=GOAL.x;
+ const seg=(x,y)=>{const i=idxOf(x),j=idxOf(y);
+  if(Math.abs(y-ROADS[j])<=HALF_WALK){const k=idx(x,NR-2);if(segH[j][k])return{h:true,r:j,k,t:x}}
+  if(Math.abs(x-ROADS[i])<=HALF_WALK){const k=idx(y,NR-2);if(segV[i][k])return{h:false,r:i,k,t:y}}
+  return null};
+ const a=seg(P.x,P.y);if(!a)return null;
+ const ends=g=>g.h?[[g.k,g.r],[g.k+1,g.r]]:[[g.r,g.k],[g.r,g.k+1]];
+ const pos=n=>[ROADS[n[0]],ROADS[n[1]]];
+ const road=g=>g.h?[g.t,ROADS[g.r]]:[ROADS[g.r],g.t];
+ const from=road(a),dist=new Map(),prev=new Map(),open=new Map();
+ for(const n of ends(a)){const q=pos(n),dx=q[0]-from[0],dy=q[1]-from[1],k=n[1]*NR+n[0];
+  const back=dx*Math.cos(P.a)+dy*Math.sin(P.a)<-20?170:0;
+  dist.set(k,Math.hypot(dx,dy)+back);open.set(k,n)}
+ while(open.size){
+  let k,best=1e9;for(const key of open.keys())if(dist.get(key)<best){best=dist.get(key);k=key}
+  const[i,j]=open.get(k);open.delete(k);
+  const nb=[];if(i>0&&segH[j][i-1])nb.push([i-1,j]);if(i<NR-1&&segH[j][i])nb.push([i+1,j]);if(j>0&&segV[i][j-1])nb.push([i,j-1]);if(j<NR-1&&segV[i][j])nb.push([i,j+1]);
+  for(const n of nb){const key=n[1]*NR+n[0],d=best+SP;if(!dist.has(key)||d<dist.get(key)){dist.set(key,d);prev.set(key,k);open.set(key,n)}}
+ }
+ let targets=stops.filter(e=>e.state!=='boarded').map(e=>({x:e.hx,y:e.hy,name:'お迎え'}));
+ if(!targets.length)targets=[{x:gx,y:ROADS[0],name:'ゴール'}];
+ let win=null;
+ for(const t of targets){
+  const i=idxOf(t.x),j=idxOf(t.y),h=Math.abs(Math.abs(t.y-ROADS[j])-64)<2||t.name==='ゴール';
+  const b=h?{h,r:j,k:idx(t.x,NR-2),t:t.x}:{h,r:i,k:idx(t.y,NR-2),t:t.y};
+  const to=road(b),side=[t.x-to[0],t.y-to[1]];
+  /* 左側通行で、お迎え先が左手になる向きを優先 */
+  const wrong=(dx,dy)=>side[0]*dy-side[1]*dx<0?260:0;
+  if(a.h===b.h&&a.r===b.r&&a.k===b.k){const d=Math.abs(b.t-a.t)+wrong(to[0]-from[0],to[1]-from[1]);if(!win||d<win.d)win={d,t,pts:[from,to]}}
+  for(const n of ends(b)){const k=n[1]*NR+n[0];if(!dist.has(k))continue;
+   const q=pos(n),d=dist.get(k)+Math.hypot(to[0]-q[0],to[1]-q[1])+wrong(to[0]-q[0],to[1]-q[1]);
+   if(win&&d>=win.d)continue;
+   const pts=[to];for(let c=k;c!==undefined;c=prev.get(c))pts.unshift(pos([c%NR,(c/NR)|0]));pts.unshift(from);win={d,t,pts}}
+ }
+ if(!win)return null;
+ /* 道路中心の経路を左車線にずらす */
+ const pts=win.pts.filter((q,i,l)=>!i||Math.hypot(q[0]-l[i-1][0],q[1]-l[i-1][1])>2),line=[];
+ const left=(p,q)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);return[(q[1]-p[1])/d*LANE,-(q[0]-p[0])/d*LANE]};
+ for(let i=0;i<pts.length;i++){
+  const q=pts[i],m=i?left(pts[i-1],q):null,n=i<pts.length-1?left(q,pts[i+1]):null;
+  if(m&&n&&Math.abs(m[0]*n[0]+m[1]*n[1])<1)line.push([q[0]+m[0]+n[0],q[1]+m[1]+n[1]]);
+  else{if(m)line.push([q[0]+m[0],q[1]+m[1]]);if(n)line.push([q[0]+n[0],q[1]+n[1]])}
+ }
+ return{t:win.t,line};
+}
+function drawRoute(){
+ if(!navi||!route||state==='end')return;
+ const cs=Math.cos(cam.a),sn=Math.sin(cam.a);
+ const pr=(x,y)=>{const dx=x-cam.x,dy=y-cam.y,f=dx*cs+dy*sn;return f<115?null:[W/2+(-dx*sn+dy*cs)*FOCAL/f,HOR+CAMH*FOCAL/f]};
+ let done=0,next=20,n=0;
+ g.lineJoin=g.lineCap='round';
+ for(let i=1;i<route.line.length&&next<700;i++){
+  const p=route.line[i-1],q=route.line[i],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<1)continue;
+  const ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L;
+  for(;next<done+L&&next<700;next+=34,n++){
+   const x=p[0]+ux*(next-done),y=p[1]+uy*(next-done);
+   const v=[pr(x-ux*5-uy*12,y-uy*5+ux*12),pr(x+ux*9,y+uy*9),pr(x-ux*5+uy*12,y-uy*5-ux*12)];
+   if(v.some(o=>!o))continue;
+   const lit=((n-Math.floor(T*6))%3+3)%3===0;
+   for(const[col,w]of[['#00351f',5],[lit?'#fff46a':'#19d98a',2.5]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(...v[0]);g.lineTo(...v[1]);g.lineTo(...v[2]);g.stroke()}
+  }
+  done+=L;
+ }
+}
+$('#helpBtn').addEventListener('click',openHelp);
+$('#naviBtn').addEventListener('click',()=>{navi=!navi;$('#naviBtn').setAttribute('aria-pressed',navi)});
 
 /* ---------- input ---------- */
 document.querySelectorAll('.btn').forEach(b=>{
@@ -1099,7 +1263,7 @@ document.querySelectorAll('.btn').forEach(b=>{
 let swId=null,swX=0;
 const swArea=$('#app');
 swArea.addEventListener('pointerdown',e=>{
- if(swId!==null||e.target.closest('.btn,button,#ov'))return;
+ if(swId!==null||e.target.closest('.btn,button,#ov,#help'))return;
  swId=e.pointerId;swX=e.clientX;audioInit();try{swArea.setPointerCapture(swId)}catch(_){}
 });
 swArea.addEventListener('pointermove',e=>{
@@ -1115,7 +1279,7 @@ const noZoom=e=>{if(e.cancelable)e.preventDefault()};
 ['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,noZoom,{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.target.closest('.card'))noZoom(e)},{passive:false});
 /* メニューと画面内ボタン以外は、連打や長押しの動作も止める */
-['touchstart','touchend'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest('button,#ov'))noZoom(e)},{passive:false}));
+['touchstart','touchend'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest('button,#ov,#help'))noZoom(e)},{passive:false}));
 /* 画面が拡大されたままでも、実際に見えている範囲にぴったり収める */
 const vv=window.visualViewport;
 function fitVisible(){
@@ -1145,9 +1309,11 @@ buildStage(1);titleHtml();
 let last=performance.now();
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;
- update(dt);
- drawSky();renderFloor();gather();drawItems();drawSnow();
+ if(!paused)update(dt);
+ route=navi?makeRoute():null;
+ drawSky();renderFloor();gather();drawItems();drawFx();drawSnow();drawRoute();
  updateHud();drawMini();
+ const tc=$('#vanTitle');if(tc&&state==='title')drawTitle(tc);
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
