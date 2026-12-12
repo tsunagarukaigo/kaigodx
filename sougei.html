@@ -82,6 +82,7 @@ html,body{margin:0;height:100%;background:#0d1024;overflow:hidden;touch-action:n
  #controls{flex:none;height:calc(var(--b) + 36px)}
 }
 .card{touch-action:pan-y}
+button{touch-action:manipulation}
 .wx{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*3);margin:calc(var(--u)*3) 0}
 .wx button{pointer-events:auto;font-family:inherit;font-size:calc(var(--u)*9);color:#fff;background:#333c80;border:calc(var(--u)*2) solid #000;border-radius:calc(var(--u)*5);padding:calc(var(--u)*4) calc(var(--u)*6)}
 .wx button[aria-pressed="true"]{background:#dff3ff;color:#10305a;border-color:var(--gold)}
@@ -1105,6 +1106,12 @@ swArea.addEventListener('pointermove',e=>{
 });
 const swEnd=e=>{if(e.pointerId===swId){swId=null;swipe=0}};
 swArea.addEventListener('pointerup',swEnd);swArea.addEventListener('pointercancel',swEnd);
+/* 拡大防止：iPhoneは viewport の指定を無視するため、タッチの標準動作を止める */
+const noZoom=e=>{if(e.cancelable)e.preventDefault()};
+['gesturestart','gesturechange','gestureend','dblclick'].forEach(t=>document.addEventListener(t,noZoom,{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.target.closest('.card'))noZoom(e)},{passive:false});
+/* メニューと画面内ボタン以外は、連打や長押しの動作も止める */
+['touchstart','touchend'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest('button,#ov'))noZoom(e)},{passive:false}));
 const KEYMAP={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'gas',w:'gas',W:'gas',z:'gas',Z:'gas',' ':'gas',b:'back',B:'back',r:'back',R:'back',ArrowDown:'brake',s:'brake',S:'brake',x:'brake',X:'brake'};
 addEventListener('keydown',e=>{
  const k=KEYMAP[e.key];
