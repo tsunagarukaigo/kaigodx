@@ -90,6 +90,8 @@ html,body{margin:0;height:100%;background:#0d1024;overflow:hidden;touch-action:n
 }
 @media (display-mode:standalone){:root{--top:env(safe-area-inset-top,0px)!important}}
 .card{touch-action:pan-y}
+.subs{display:flex;justify-content:center;gap:calc(var(--u)*6)}
+.subs .go.sub{flex:1 1 0;max-width:calc(var(--u)*100);height:calc(var(--u)*26);padding:0;margin:calc(var(--u)*6) 0 calc(var(--u)*3);white-space:nowrap}
 .hb{pointer-events:auto;font-family:inherit;font-weight:bold;font-size:calc(var(--u)*9);color:#fff;background:rgba(15,20,50,.82);border:calc(var(--u)*1.5) solid #6aa8ff;border-radius:calc(var(--u)*8);padding:0;height:calc(var(--u)*17);line-height:1;white-space:nowrap;display:none}
 #helpBtn{right:calc(var(--u)*4);top:calc(var(--u)*98);width:calc(var(--u)*62)}
 #naviBtn{left:calc(var(--u)*4);top:calc(var(--u)*98);width:calc(var(--u)*78)}
@@ -525,13 +527,9 @@ function buildScenery(){
   const a=ROADS[k],b=ROADS[k+1],r=ROADS[j];
   if(!segH[j][k]){
    for(let t=0;t<3;t++)add(R()<.7?SPR_TREE:SPR_PINE,a+90+R()*(b-a-180),r-40+R()*80,24);
-   if(alive(k,j))scenery.push({x:a+HALF_WALK-2,y:r,img:SPR_BARR,ww:100,wh:54});
-   if(alive(k+1,j))scenery.push({x:b-HALF_WALK+2,y:r,img:SPR_BARR,ww:100,wh:54});
   }
   if(!segV[j][k]){
    for(let t=0;t<3;t++)add(R()<.7?SPR_TREE:SPR_PINE,r-40+R()*80,a+90+R()*(b-a-180),24);
-   if(alive(j,k))scenery.push({x:r,y:a+HALF_WALK-2,img:SPR_BARR,ww:100,wh:54});
-   if(alive(j,k+1))scenery.push({x:r,y:b-HALF_WALK+2,img:SPR_BARR,ww:100,wh:54});
   }
  }
  /* utility poles along open segments */
@@ -549,9 +547,10 @@ let state='title',T=0,gameMin=0,readyT=0,accidents=0,pax=0,endT=0,shown=false,hi
 const P={x:228,y:2400,a:-Math.PI/2,v:0,s:0,steer:0};
 let swipe=0;
 /* 損傷：dmg=ぶつかった回数、repair=修理代（円・板金修理の相場を参考にした概算） */
-let dmg=0,repair=0,smokeT=0,fx=[];
+let pedHits=0,dmg=0,repair=0,smokeT=0,fx=[];
 const COST={wall:35000,ped:40000,bike:40000,moto:60000,car:100000,truck:180000};
 function addDamage(kind){
+ if(kind==='ped')pedHits++;
  dmg++;repair+=COST[kind]||COST.car;
  const col=['#f6f6f8','#e4e4ea','#c9c9cf','#8b8f99','#e03030','#9fd2ff','#161616','#38a3e8'];
  for(let i=0;i<14+Math.min(dmg,8)*2;i++)fx.push({t:'part',x:Math.random()*40-20,y:-8-Math.random()*28,vx:Math.random()*180-90,vy:-50-Math.random()*130,rot:Math.random()*6,vr:Math.random()*16-8,w:2+Math.random()*5,h:1+Math.random()*3,col:col[(Math.random()*col.length)|0],life:1.1});
@@ -626,7 +625,7 @@ function spawnTraffic(){
 }
 function resetWorld(){
  P.x=START.x;P.y=START.y;P.a=-Math.PI/2;P.v=0;P.s=0;P.steer=0;cam.a=P.a;
- dmg=0;repair=0;smokeT=0;fx=[];
+ pedHits=0;dmg=0;repair=0;smokeT=0;fx=[];
  gameMin=0;accidents=0;pax=0;shown=false;endT=0;goalMsgT=0;hintT=0;jafT=0;jafUses=0;
  for(const e of stops){e.x=e.hx;e.y=e.hy;e.state='wait';e.dmax=1;e.prog=0;e.loadT=0}
  spawnTraffic();
@@ -1052,7 +1051,7 @@ function finish(ok){
  if(state==='end')return;
  state='end';endT=0;shown=false;
  const used=Math.min(gameMin,LIMIT_MIN);
- result={ok,min:used,pax,acc:accidents,jaf:jafUses,stage,repair};
+ result={ok,min:used,pax,acc:accidents,jaf:jafUses,stage,repair,hits:dmg,ped:pedHits};
  el.load.style.display='none';
  if(ok){sfx.fanfare();bigText('GOAL!',3);saveStage(Math.min(10,stage+1))}else{sfx.sad();bigText('TIME UP',3)}
 }
@@ -1067,9 +1066,17 @@ function showResult(){
  }else{title='10:00になってしまった…';comment='デイサービスの開始時間に間に合いませんでした。お迎えできた人数：'+r.pax+'/'+totalPax}
  let btns='';
  if(r.ok){
-  if(r.stage<10){const nx=STAGES[r.stage];btns='<button class="go" id="nextBtn" type="button">次のステージへ</button><p style="text-align:center;margin:0">ステージ'+(r.stage+1)+'：同乗者 '+nx.pax+'名 ／ お迎え '+nx.stops+'か所 ／ 道がもっと複雑に！</p><button class="go sub" id="again" type="button">このステージをもう一度</button>'}
+  if(r.stage<10){btns='<button class="go" id="nextBtn" type="button">次のステージへ</button><button class="go sub" id="again" type="button">もう一度</button>'}
   else{comment='全ステージクリア！ ハイエースに同乗者16名…伝説の送迎ドライバーです！';btns='<button class="go" id="again" type="button">もう一度あそぶ</button><button class="go sub" id="first" type="button">ステージ1から</button>'}
- }else btns='<button class="go" id="again" type="button">もう一度（ステージ'+r.stage+'）</button>'+(r.stage>1?'<button class="go sub" id="first" type="button">ステージ1から</button>':'');
+ }else btns='<button class="go" id="again" type="button">もう一度</button>'+(r.stage>1?'<button class="go sub" id="first" type="button">ステージ1から</button>':'');
+ if(r.ok){
+  const say=r.ped?'歩行者との接触があったと聞きました。まずは相手の方のけがの確認と報告です。安全は時間より大事ですよ'
+   :r.hits===0?'無事故で到着、すばらしい！ 皆さんも安心して乗っていましたよ。明日もその運転でお願いします'
+   :r.hits<=2?'お疲れさま。少しぶつけたようですね。ヒヤリハット報告を一緒に書いて、次に活かしましょう'
+   :r.hits<=5?'到着はしたけれど、車の傷が目立ちますね…。利用者さんの体調を確認してから、事故報告書をお願いします'
+   :'車から煙が出ていますよ！？ 利用者さんの状態を確認して！ あとで相談室にくるように';
+  comment='センター長「'+say+'」'+(r.stage>=10?'<br>全ステージクリア！':'');
+ }
  el.card.innerHTML='<h1>'+(r.ok?'ゴール！':'タイムアップ')+'</h1><h2>'+title+'</h2>'
   +(r.ok?'<div class="stars">'+'★'.repeat(stars)+'<i>'+'★'.repeat(3-stars)+'</i></div>':'')
   +'<div class="stat"><span>到着時刻</span><b>'+(r.ok?clockStr(r.min):'—')+'</b></div>'
@@ -1077,7 +1084,9 @@ function showResult(){
   +'<div class="stat"><span>接触事故 / JAF</span><b>'+r.acc+' 回 / '+r.jaf+' 回</b></div>'
   +'<div class="stat"><span>修理費用</span><b>'+r.repair.toLocaleString('ja-JP')+'円</b></div>'
   +'<p style="text-align:center">'+comment+'</p>'+btns;
- el.card.insertAdjacentHTML('beforeend','<button class="go sub" id="toTitle" type="button">天気をえらび直す</button>');
+ el.card.insertAdjacentHTML('beforeend','<button class="go sub" id="toTitle" type="button">天気変更</button>');
+ const subs=el.card.querySelectorAll('.go.sub'),line=document.createElement('div');
+ line.className='subs';subs.forEach(b=>line.appendChild(b));el.card.appendChild(line);
  el.ov.classList.remove('hide');
  const on=(id,fn)=>{const b=$(id);if(b)b.addEventListener('click',fn)};
  on('#nextBtn',()=>startStage(r.stage+1));on('#again',()=>startStage(r.stage));on('#first',()=>startStage(1));on('#toTitle',()=>{state='title';titleHtml()});
