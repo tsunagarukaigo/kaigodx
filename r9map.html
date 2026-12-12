@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>令和9年度 介護報酬改定 施行時期ロードマップ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            teal: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              300: '#5EEAD4',
+              400: '#2DD4BF',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A',
+            },
+            coral: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar for horizontal timeline on smaller screens */
+    .timeline-scroll::-webkit-scrollbar {
+      height: 10px;
+    }
+    .timeline-scroll::-webkit-scrollbar-track {
+      background: #F0FDFA;
+      border-radius: 9999px;
+    }
+    .timeline-scroll::-webkit-scrollbar-thumb {
+      background: #5EEAD4;
+      border-radius: 9999px;
+    }
+    .timeline-scroll::-webkit-scrollbar-thumb:hover {
+      background: #0D9488;
+    }
+
+    /* Keyframe Animations */
+    @keyframes slideUpFade {
+      0% {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes expandWidth {
+      0% {
+        transform: scaleX(0);
+        opacity: 0.3;
+      }
+      100% {
+        transform: scaleX(1);
+        opacity: 1;
+      }
+    }
+
+    @keyframes popStar {
+      0% {
+        transform: scale(0.4);
+        opacity: 0;
+      }
+      70% {
+        transform: scale(1.18);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* Animation Utility Classes */
+    .animate-row {
+      opacity: 0;
+    }
+    .animate-row.is-visible {
+      animation: slideUpFade 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .animate-bar {
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+    .is-visible .animate-bar {
+      animation: expandWidth 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation-delay: 0.2s;
+    }
+
+    .animate-node {
+      opacity: 0;
+    }
+    .is-visible .animate-node {
+      animation: popStar 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      animation-delay: 0.15s;
+    }
+
+    /* Striped pattern for grace/preparation periods */
+    .bg-striped-teal {
+      background-image: repeating-linear-gradient(
+        45deg,
+        #CCFBF1,
+        #CCFBF1 8px,
+        #99F6E4 8px,
+        #99F6E4 16px
+      );
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-teal-200 selection:text-teal-900">
+
+  <!-- Top Header Banner -->
+  <header class="bg-white border-b-4 border-teal-600 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-teal-600 text-white tracking-wide">
+            介護保険制度改正・報酬改定スケジュール
+          </span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight">
+          令和9年度 介護報酬改定 <span class="text-teal-700">施行時期ロードマップ</span>
+        </h1>
+        <p class="mt-1.5 text-xs sm:text-sm font-bold text-slate-600">
+          調査基準日：2026年12月3日｜公表資料・審議状況に基づく整理
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+
+    <!-- Category Filter Bar -->
+    <section aria-label="カテゴリー絞り込み" class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <button data-category="all" class="filter-btn active px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base bg-teal-700 text-white shadow-sm transition-all cursor-pointer">
+        すべて表示 (12項目)
+      </button>
+      <button data-category="general" class="filter-btn px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base bg-white text-slate-700 hover:bg-teal-50 border border-slate-200 transition-all cursor-pointer">
+        改定全般・サービス再編
+      </button>
+      <button data-category="housing" class="filter-btn px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base bg-white text-slate-700 hover:bg-teal-50 border border-slate-200 transition-all cursor-pointer">
+        有料老人ホーム「登録制」
+      </button>
+      <button data-category="tech" class="filter-btn px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base bg-white text-slate-700 hover:bg-teal-50 border border-slate-200 transition-all cursor-pointer">
+        生産性向上・テクノロジー
+      </button>
+      <button data-category="dementia" class="filter-btn px-4 py-2.5 rounded-xl font-bold text-sm sm:text-base bg-white text-slate-700 hover:bg-teal-50 border border-slate-200 transition-all cursor-pointer">
+        認知症ケア
+      </button>
+    </section>
+
+    <!-- Interactive Timeline Roadmap (Gantt-style Matrix) -->
+    <section id="timelineView" class="bg-white rounded-2xl border-2 border-teal-100 shadow-md overflow-hidden">
+      <div class="p-3 sm:p-4 bg-teal-50/70 border-b border-teal-100 text-xs sm:text-sm font-bold text-teal-800">
+        <span>※ 各項目をクリックすると「具体的内容」や「参考資料（厚労省PDF等）」の詳細を確認できます。</span>
+      </div>
+
+      <div class="overflow-x-auto timeline-scroll">
+        <div class="min-w-[980px]">
+          <!-- Timeline Header Grid -->
+          <div class="grid grid-cols-12 border-b-2 border-teal-600 bg-slate-50 text-center font-black">
+            <!-- Left Sticky Item Column -->
+            <div class="col-span-4 p-4 text-left text-base sm:text-lg text-teal-900 bg-teal-50 border-r-2 border-teal-200 flex items-center">
+              カテゴリー ／ 改定・制度項目
+            </div>
+            <!-- Time Axis Columns (8 columns total = col-span-8) -->
+            <div class="col-span-8 grid grid-cols-8 divide-x divide-slate-200">
+              <!-- 2027 (令和9年) -->
+              <div class="col-span-4 flex flex-col">
+                <div class="bg-teal-700 text-white py-1.5 text-sm sm:text-base tracking-wider">
+                  2027年（令和9年）
+                </div>
+                <div class="grid grid-cols-4 divide-x divide-slate-200 flex-1 text-xs sm:text-sm">
+                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
+                    <span class="text-slate-600 font-bold">1月</span>
+                    <span class="text-[11px] text-teal-700 font-bold">諮問・答申</span>
+                  </div>
+                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
+                    <span class="text-slate-600 font-bold">3月〜4月</span>
+                    <span class="text-[11px] text-slate-400">当初予定</span>
+                  </div>
+                  <div class="py-2.5 px-1 flex flex-col justify-center bg-coral-100 border-x-2 border-coral-500 text-coral-800">
+                    <span class="text-base font-black">6月</span>
+                    <span class="text-[11px] font-black">改定施行</span>
+                  </div>
+                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
+                    <span class="text-slate-600 font-bold">12月</span>
+                    <span class="text-[11px] text-teal-700 font-bold">登録制等</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2028 (令和10年) -->
+              <div class="col-span-2 flex flex-col">
+                <div class="bg-teal-600 text-white py-1.5 text-sm sm:text-base tracking-wider">
+                  2028年（令和10年）
+                </div>
+                <div class="grid grid-cols-2 divide-x divide-slate-200 flex-1 text-xs sm:text-sm">
+                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
+                    <span class="text-slate-600 font-bold">4月</span>
+                    <span class="text-[11px] text-teal-700 font-bold">情報基盤</span>
+                  </div>
+                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
+                    <span class="text-slate-600 font-bold">12月</span>
+                    <span class="text-[11px] text-teal-700 font-bold">猶予期限</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2029 (令和11年) -->
+              <div class="col-span-1 flex flex-col">
+                <div class="bg-teal-500 text-white py-1.5 text-sm sm:text-base tracking-wider">
+                  2029年
+                </div>
+                <div class="py-2.5 px-1 flex flex-col justify-center flex-1 bg-white text-xs sm:text-sm">
+                  <span class="text-slate-600 font-bold">3月</span>
+                  <span class="text-[11px] text-slate-500">経過終了</span>
+                </div>
+              </div>
+
+              <!-- Next Revision (令和12年度) -->
+              <div class="col-span-1 flex flex-col">
+                <div class="bg-slate-700 text-white py-1.5 text-sm sm:text-base tracking-wider">
+                  次期改定
+                </div>
+                <div class="py-2.5 px-1 flex flex-col justify-center flex-1 bg-slate-50 text-xs sm:text-sm">
+                  <span class="text-slate-700 font-bold">R12年度</span>
+                  <span class="text-[11px] text-slate-500">までに検討</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline Rows Container (Injected via JS) -->
+          <div id="timelineBody" class="divide-y divide-slate-200"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Legend Box Placed at the Bottom of the Timeline Screen -->
+    <section aria-label="凡例" class="bg-white rounded-2xl p-4 sm:p-5 border border-teal-200 shadow-sm">
+      <div class="flex flex-wrap items-center gap-4 sm:gap-7 text-sm sm:text-base font-bold text-slate-700">
+        <span class="text-teal-900 bg-teal-50 px-3.5 py-1 rounded-lg border border-teal-200 font-black">【凡例】</span>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-teal-600 text-white text-sm font-black shadow-sm">★</span>
+          <span>施行・予定時期などの節目</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white border-2 border-teal-600 text-teal-700 text-sm font-black">☆</span>
+          <span>当初予定</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-10 h-4 rounded bg-striped-teal border border-teal-500"></span>
+          <span>→ 経過措置・準備など継続期間</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-5 h-5 rounded bg-coral-100 border-2 border-coral-500"></span>
+          <span>令和9年（2027年）6月 改定施行予定月</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Detail Modal / Slide-over Dialog -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs transition-opacity" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border-2 border-teal-500 overflow-hidden transform transition-all">
+      <div id="modalHeader" class="bg-teal-700 text-white px-6 py-4 flex items-start justify-between gap-4">
+        <div>
+          <span id="modalCategory" class="inline-block px-2.5 py-0.5 rounded-md bg-teal-900/60 text-teal-100 text-xs sm:text-sm font-bold mb-1.5"></span>
+          <h2 id="modalTitle" class="text-xl sm:text-2xl font-black leading-snug"></h2>
+        </div>
+        <button id="closeModalBtn" type="button" class="p-1.5 rounded-lg bg-teal-800 hover:bg-teal-900 text-white transition-colors cursor-pointer" aria-label="閉じる">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Schedule Highlight Box -->
+        <div class="bg-teal-50 border-l-4 border-teal-600 rounded-r-xl p-4">
+          <div class="text-xs sm:text-sm font-bold text-teal-800 mb-1">施行・スケジュール要点</div>
+          <div id="modalSchedule" class="text-lg sm:text-xl font-black text-slate-900"></div>
+        </div>
+
+        <!-- Detailed Description -->
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-slate-500 mb-1.5">具体的内容・審議状況のポイント</h3>
+          <p id="modalDetail" class="text-base sm:text-lg font-medium text-slate-800 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200"></p>
+        </div>
+
+        <!-- Reference Link -->
+        <div id="modalUrlWrapper" class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-200">
+          <span class="text-sm font-bold text-slate-500">厚生労働省・関連公表資料：</span>
+          <a id="modalUrl" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm sm:text-base shadow-sm transition-all">
+            <span>公式資料を開く</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Exact dataset extracted from "令和9年度 介護報酬改定 施行時期ロードマップ"
+     * Grid positioning uses an 8-column scale:
+     * Col 0: 2027年1月
+     * Col 1: 2027年3月〜4月 (当初予定)
+     * Col 2: 2027年6月 (改定施行 - Highlight)
+     * Col 3: 2027年12月
+     * Col 4: 2028年4月
+     * Col 5: 2028年12月
+     * Col 6: 2029年3月
+     * Col 7: 次期改定 (令和12年度)
+     */
+    const roadmapData = [
+      // 1. 改定全般・サービス再編
+      {
+        id: 'item-1',
+        category: 'general',
+        categoryLabel: '改定全般・サービス再編',
+        title: '介護報酬改定案の諮問・答申予定',
+        badge: '',
+        scheduleSummary: '2027年（令和9年）1月 ★予定',
+        detail: '社会保障審議会（介護給付費分科会）における令和9年度介護報酬改定案の諮問・答申予定時期です。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001695747.pdf',
+        isJuneHighlight: false,
+        visual: {
+          nodes: [
+            { col: 0, symbol: '★', label: '2027年1月 予定', type: 'primary' }
+          ]
+        }
+      },
+      {
+        id: 'item-2',
+        category: 'general',
+        categoryLabel: '改定全般・サービス再編',
+        title: '介護報酬改定（本体施行）',
+        badge: '最重要',
+        scheduleSummary: '2027年（令和9年）6月 ★施行予定月',
+        detail: 'すべてのサービスにおいて6月1日を念頭に準備を進めます。最終決定は予算編成を経て決定されます。',
+        url: '',
+        isJuneHighlight: true,
+        visual: {
+          nodes: [
+            { col: 2, symbol: '★', label: '2027年6月 施行', type: 'june' }
+          ]
+        }
+      },
+      {
+        id: 'item-3',
+        category: 'general',
+        categoryLabel: '改定全般・サービス再編',
+        title: '特定地域サービス',
+        badge: '新設',
+        scheduleSummary: '当初予定 2027年4月 ☆ → 施行 2027年6月 ★',
+        detail: '中山間・人口減少地域における介護サービスの提供体制を維持するための新しいサービス類型です。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001766403.pdf',
+        isJuneHighlight: true,
+        visual: {
+          bar: { startCol: 1, spanCols: 2, style: 'solid', text: '移行' },
+          nodes: [
+            { col: 1, symbol: '☆', label: '4月 当初', type: 'initial' },
+            { col: 2, symbol: '★', label: '6月 施行', type: 'june' }
+          ]
+        }
+      },
+      {
+        id: 'item-4',
+        category: 'general',
+        categoryLabel: '改定全般・サービス再編',
+        title: '夜間対応型訪問介護の廃止',
+        badge: 'サービス再編',
+        scheduleSummary: '当初 2027年4月 ☆ → 施行 2027年6月 ★ → 経過措置（〜2029年3月）',
+        detail: '定期巡回・随時対応型訪問介護看護への統合に伴い廃止されます。2027年7月〜2029年3月まで経過措置期間（猶予期限）が設けられます。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001763676.pdf',
+        isJuneHighlight: true,
+        visual: {
+          bar: { startCol: 2, spanCols: 5, style: 'striped', text: '経過措置期間（〜2029年3月 猶予期限）' },
+          nodes: [
+            { col: 1, symbol: '☆', label: '4月', type: 'initial' },
+            { col: 2, symbol: '★', label: '6月 施行', type: 'june' },
+            { col: 6, symbol: '●', label: '2029.3 期限', type: 'end' }
+          ]
+        }
+      },
+      {
+        id: 'item-5',
+        category: 'general',
+        categoryLabel: '改定全般・サービス再編',
+        title: 'ケアマネジャーの更新制廃止',
+        badge: '制度見直し',
+        scheduleSummary: '2027年（令和9年）12月 ★施行',
+        detail: '介護支援専門員（ケアマネジャー）の資格更新制を廃止し、事業者に研修受講の義務化を課す仕組みへ移行します。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001762527.pdf',
+        isJuneHighlight: false,
+        visual: {
+          nodes: [
+            { col: 3, symbol: '★', label: '2027年12月 施行', type: 'primary' }
+          ]
+        }
+      },
+
+      // 2. 有料老人ホームの「登録制」
+      {
+        id: 'item-6',
+        category: 'housing',
+        categoryLabel: '有料老人ホーム「登録制」',
+        title: '有料老人ホームの登録制',
+        badge: '新設',
+        scheduleSummary: '2027年（令和9年）12月 ★施行 → 経過措置（2028年1月〜12月）',
+        detail: '特定施設の指定を受けていない有料老人ホームやサービス付き高齢者向け住宅（サ高住）に対して、都道府県への届け出・登録を義務づけます。2028年12月まで猶予期限があります。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001766404.pdf',
+        isJuneHighlight: false,
+        visual: {
+          bar: { startCol: 3, spanCols: 3, style: 'striped', text: '経過措置（2028年12月 猶予期限）' },
+          nodes: [
+            { col: 3, symbol: '★', label: '2027.12 施行', type: 'primary' },
+            { col: 5, symbol: '●', label: '2028.12 期限', type: 'end' }
+          ]
+        }
+      },
+      {
+        id: 'item-7',
+        category: 'housing',
+        categoryLabel: '有料老人ホーム「登録制」',
+        title: '登録施設介護（予防）支援',
+        badge: '新設',
+        scheduleSummary: '2028年（令和10年）12月 ★施行',
+        detail: '登録された有料老人ホームの要介護入居者に対して、ケアプラン作成・連絡調整・地域活動支援などを行う新たな支援類型です。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001763609.pdf',
+        isJuneHighlight: false,
+        visual: {
+          nodes: [
+            { col: 5, symbol: '★', label: '2028年12月 施行', type: 'primary' }
+          ]
+        }
+      },
+
+      // 3. 生産性向上・テクノロジー
+      {
+        id: 'item-8',
+        category: 'tech',
+        categoryLabel: '生産性向上・テクノロジー',
+        title: 'ケアプランデータ連携システム',
+        badge: '統合・API化',
+        scheduleSummary: '2027年1月 ★介護情報基盤へ統合 → 2027年3月 ★WEB終了・API連携',
+        detail: '2027年1月をもって介護WEBサービス（介護情報基盤）へ統合されます。2027年3月で従来のケアプランデータ連携システムのWEBサイトは終了し、APIによる自動連携ができる予定となります。',
+        url: 'https://www.mhlw.go.jp/content/001730882.pdf',
+        isJuneHighlight: false,
+        visual: {
+          bar: { startCol: 0, spanCols: 2, style: 'solid', text: '移行期間' },
+          nodes: [
+            { col: 0, symbol: '★', label: '1月 基盤統合', type: 'primary' },
+            { col: 1, symbol: '★', label: '3月 WEB終了/API', type: 'primary' }
+          ]
+        }
+      },
+      {
+        id: 'item-9',
+        category: 'tech',
+        categoryLabel: '生産性向上・テクノロジー',
+        title: '科学的介護LIFE',
+        badge: '見直し・連携',
+        scheduleSummary: '2027年1月〜5月 準備・移行 → 2027年6月 ★新項目？',
+        detail: '訪問系・居宅介護支援等はLIFE対象外となります。また、3年以内に介護ソフトから直接連携できる環境整備が進められます。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001773938.pdf',
+        isJuneHighlight: true,
+        visual: {
+          bar: { startCol: 0, spanCols: 3, style: 'striped', text: '準備・移行' },
+          nodes: [
+            { col: 2, symbol: '★', label: '2027年6月 新項目？', type: 'june' }
+          ]
+        }
+      },
+      {
+        id: 'item-10',
+        category: 'tech',
+        categoryLabel: '生産性向上・テクノロジー',
+        title: '介護情報基盤（介護WEBサービス）',
+        badge: '全国稼働',
+        scheduleSummary: '2027年1月〜2028年3月 準備期間 → 2028年（令和10年）4月 ★全国稼働予定',
+        detail: '介護保険サービスに関する情報（介護保険証、主治医意見書、ケアプランデータ、LIFE）を集約します。保険者（市区町村）によって稼働時期が変動します。',
+        url: 'https://www.kaigo-kiban-portal.jp/',
+        isJuneHighlight: false,
+        visual: {
+          bar: { startCol: 0, spanCols: 5, style: 'striped', text: '準備期間（保険者ごとに順次移行）' },
+          nodes: [
+            { col: 4, symbol: '★', label: '2028年4月 全国稼働', type: 'primary' }
+          ]
+        }
+      },
+
+      // 4. 認知症ケア
+      {
+        id: 'item-11',
+        category: 'dementia',
+        categoryLabel: '認知症ケア',
+        title: '認知症介護に係る研修',
+        badge: '継続検討',
+        scheduleSummary: '次期改定（令和12年度）までに検討',
+        detail: '認知症介護に係る研修体系の在り方については、次期改定（令和12年度）までに検討が行われます。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001772935.pdf',
+        isJuneHighlight: false,
+        visual: {
+          bar: { startCol: 2, spanCols: 6, style: 'striped', text: '次期改定（令和12年度）までに検討' },
+          nodes: [
+            { col: 7, symbol: '★', label: 'R12年度まで検討', type: 'secondary' }
+          ]
+        }
+      },
+      {
+        id: 'item-12',
+        category: 'dementia',
+        categoryLabel: '認知症ケア',
+        title: '認知症の人の意思決定支援',
+        badge: '継続検討',
+        scheduleSummary: '次期改定（令和12年度）までに検討',
+        detail: '利用者の意思決定の支援や従業員への研修を各事業の運営基準に位置付けることなどを、次期改定（令和12年度）までに検討します。',
+        url: 'https://www.mhlw.go.jp/content/12300000/001772935.pdf',
+        isJuneHighlight: false,
+        visual: {
+          bar: { startCol: 2, spanCols: 6, style: 'striped', text: '次期改定（令和12年度）までに検討' },
+          nodes: [
+            { col: 7, symbol: '★', label: 'R12年度まで検討', type: 'secondary' }
+          ]
+        }
+      }
+    ];
+
+    // Category Color & Badge Styling Map
+    const categoryStyles = {
+      general: {
+        pillBg: 'bg-teal-100 text-teal-900 border-teal-300',
+        accentBorder: 'border-l-teal-600',
+        groupHeaderBg: 'bg-teal-50 text-teal-900'
+      },
+      housing: {
+        pillBg: 'bg-cyan-100 text-cyan-900 border-cyan-300',
+        accentBorder: 'border-l-cyan-600',
+        groupHeaderBg: 'bg-cyan-50 text-cyan-900'
+      },
+      tech: {
+        pillBg: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+        accentBorder: 'border-l-emerald-600',
+        groupHeaderBg: 'bg-emerald-50 text-emerald-900'
+      },
+      dementia: {
+        pillBg: 'bg-slate-200 text-slate-800 border-slate-300',
+        accentBorder: 'border-l-slate-600',
+        groupHeaderBg: 'bg-slate-100 text-slate-800'
+      }
+    };
+
+    let currentCategory = 'all';
+
+    const timelineBody = document.getElementById('timelineBody');
+    const detailModal = document.getElementById('detailModal');
+
+    /**
+     * Render Timeline Matrix View
+     */
+    function renderTimeline(animate = true) {
+      timelineBody.innerHTML = '';
+
+      const filteredItems = currentCategory === 'all'
+        ? roadmapData
+        : roadmapData.filter(item => item.category === currentCategory);
+
+      let lastCategory = '';
+
+      filteredItems.forEach((item, index) => {
+        const style = categoryStyles[item.category];
+
+        // Category Group Divider Header when showing all
+        if (currentCategory === 'all' && item.category !== lastCategory) {
+          lastCategory = item.category;
+          const groupRow = document.createElement('div');
+          groupRow.className = `px-4 py-2 font-black text-sm sm:text-base tracking-wide border-y border-teal-200 ${style.groupHeaderBg}`;
+          groupRow.textContent = `■ ${item.categoryLabel}`;
+          timelineBody.appendChild(groupRow);
+        }
+
+        const row = document.createElement('div');
+        row.className = `animate-row grid grid-cols-12 hover:bg-teal-50/50 transition-colors cursor-pointer group border-l-4 ${style.accentBorder}`;
+        row.style.animationDelay = `${index * 65}ms`;
+        row.addEventListener('click', () => openModal(item));
+
+        // Left Column: Item Title & Badge
+        const leftCol = document.createElement('div');
+        leftCol.className = 'col-span-4 p-3.5 sm:p-4 border-r-2 border-teal-100 flex flex-col justify-center bg-white/80 group-hover:bg-teal-50/40 transition-colors';
+        leftCol.innerHTML = `
+          <div class="flex flex-wrap items-center gap-1.5 mb-1">
+            <span class="inline-block px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold border ${style.pillBg}">
+              ${item.categoryLabel}
+            </span>
+            ${item.badge ? `<span class="inline-block px-2 py-0.5 rounded text-[11px] sm:text-xs font-black ${item.badge === '最重要' ? 'bg-coral-500 text-white' : 'bg-teal-700 text-white'}">${item.badge}</span>` : ''}
+          </div>
+          <div class="text-base sm:text-lg font-black text-slate-900 group-hover:text-teal-800 transition-colors leading-snug">
+            ${item.title}
+          </div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 mt-1">
+            ${item.scheduleSummary}
+          </div>
+        `;
+
+        // Right Column: 8-Column Timeline Grid
+        const rightCol = document.createElement('div');
+        rightCol.className = 'col-span-8 relative grid grid-cols-8 divide-x divide-slate-200/80 min-h-[84px]';
+
+        // Background Grid Cells (z-0 so June orange highlight stays strictly in the back)
+        for (let c = 0; c < 8; c++) {
+          const cell = document.createElement('div');
+          if (c === 2) {
+            // June 2027 Column Highlight placed at z-0 (backmost layer)
+            cell.className = 'relative z-0 h-full bg-coral-50/85 border-x-2 border-coral-400/70 pointer-events-none';
+          } else {
+            cell.className = 'relative z-0 h-full bg-transparent pointer-events-none';
+          }
+          rightCol.appendChild(cell);
+        }
+
+        // Overlay Layer for Bars & Milestone Nodes (z-20 so markers and bars render crisply above cell backgrounds)
+        const overlayLayer = document.createElement('div');
+        overlayLayer.className = 'absolute inset-0 z-20 grid grid-cols-8 items-center pointer-events-none px-1';
+
+        // Render Duration / Grace Period Bar (z-20)
+        if (item.visual.bar) {
+          const bar = item.visual.bar;
+          const barEl = document.createElement('div');
+          barEl.style.gridColumn = `${bar.startCol + 1} / span ${bar.spanCols}`;
+          const barBgClass = bar.style === 'striped'
+            ? 'bg-striped-teal border border-teal-500 text-teal-950'
+            : 'bg-teal-200 border border-teal-500 text-teal-950';
+          barEl.className = `animate-bar relative z-20 mx-2 h-8 rounded-lg flex items-center justify-center px-2 text-xs sm:text-sm font-black shadow-xs truncate ${barBgClass}`;
+          barEl.textContent = bar.text;
+          overlayLayer.appendChild(barEl);
+        }
+
+        // Render Star / Milestone Nodes (z-30 to stay in front of bars as well)
+        if (item.visual.nodes) {
+          item.visual.nodes.forEach(node => {
+            const nodeWrapper = document.createElement('div');
+            nodeWrapper.style.gridColumn = `${node.col + 1} / span 1`;
+            nodeWrapper.className = 'animate-node relative z-30 flex flex-col items-center justify-center';
+
+            let circleClass = 'bg-teal-600 text-white border-2 border-white shadow-md';
+            let labelClass = 'bg-white/95 text-teal-900 border border-teal-300';
+
+            if (node.type === 'june') {
+              circleClass = 'bg-coral-600 text-white border-2 border-white shadow-md ring-2 ring-coral-300';
+              labelClass = 'bg-coral-600 text-white border border-coral-700 shadow-xs';
+            } else if (node.type === 'initial') {
+              circleClass = 'bg-white text-teal-700 border-2 border-teal-600 shadow-sm';
+              labelClass = 'bg-white/95 text-slate-700 border border-slate-300';
+            } else if (node.type === 'end') {
+              circleClass = 'bg-slate-700 text-white border-2 border-white shadow-sm';
+              labelClass = 'bg-slate-800 text-white';
+            } else if (node.type === 'secondary') {
+              circleClass = 'bg-slate-600 text-white border-2 border-white shadow-sm';
+              labelClass = 'bg-white/95 text-slate-800 border border-slate-300';
+            }
+
+            nodeWrapper.innerHTML = `
+              <span class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full text-base sm:text-lg font-black ${circleClass}">
+                ${node.symbol}
+              </span>
+              <span class="mt-1 px-1.5 py-0.5 rounded text-[11px] sm:text-xs font-black whitespace-nowrap ${labelClass}">
+                ${node.label}
+              </span>
+            `;
+            overlayLayer.appendChild(nodeWrapper);
+          });
+        }
+
+        rightCol.appendChild(overlayLayer);
+        row.appendChild(leftCol);
+        row.appendChild(rightCol);
+        timelineBody.appendChild(row);
+
+        // Trigger animation frame
+        if (animate) {
+          requestAnimationFrame(() => {
+            row.classList.add('is-visible');
+          });
+        } else {
+          row.classList.add('is-visible');
+        }
+      });
+    }
+
+    /**
+     * Open Detail Modal
+     */
+    function openModal(item) {
+      const style = categoryStyles[item.category];
+      document.getElementById('modalCategory').textContent = item.categoryLabel;
+      document.getElementById('modalTitle').textContent = item.title;
+      document.getElementById('modalSchedule').textContent = item.scheduleSummary;
+      document.getElementById('modalDetail').textContent = item.detail;
+
+      const modalHeader = document.getElementById('modalHeader');
+      modalHeader.className = item.isJuneHighlight
+        ? 'bg-coral-600 text-white px-6 py-4 flex items-start justify-between gap-4'
+        : 'bg-teal-700 text-white px-6 py-4 flex items-start justify-between gap-4';
+
+      const urlWrapper = document.getElementById('modalUrlWrapper');
+      const urlAnchor = document.getElementById('modalUrl');
+      if (item.url) {
+        urlWrapper.classList.remove('hidden');
+        urlWrapper.classList.add('flex');
+        urlAnchor.href = item.url;
+      } else {
+        urlWrapper.classList.add('hidden');
+        urlWrapper.classList.remove('flex');
+      }
+
+      detailModal.classList.remove('hidden');
+      detailModal.classList.add('flex');
+    }
+
+    /**
+     * Close Detail Modal
+     */
+    function closeModal() {
+      detailModal.classList.add('hidden');
+      detailModal.classList.remove('flex');
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    detailModal.addEventListener('click', (e) => {
+      if (e.target === detailModal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !detailModal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    // Event Listeners: Category Filters
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('bg-teal-700', 'text-white', 'shadow-sm');
+          b.classList.add('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+        });
+        btn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-slate-200');
+        btn.classList.add('bg-teal-700', 'text-white', 'shadow-sm');
+
+        currentCategory = btn.dataset.category;
+        renderTimeline(true);
+      });
+    });
+
+    // Initial Render & Automatic Animation on Page Load / Refresh
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTimeline(true);
+    });
+  </script>
+</body>
+</html>
