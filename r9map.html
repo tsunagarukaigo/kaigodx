@@ -145,8 +145,8 @@
 </head>
 <body class="antialiased selection:bg-teal-200 selection:text-teal-900">
 
-  <!-- Top Header Banner -->
-  <header class="bg-white border-b-4 border-teal-600 shadow-sm sticky top-0 z-30">
+  <!-- Top Header Banner (Positioned at the absolute front layer z-[60]) -->
+  <header class="bg-white border-b-4 border-teal-600 shadow-sm sticky top-0 z-[60]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       <div>
         <div class="flex flex-wrap items-center gap-2 mb-1.5">
@@ -187,17 +187,18 @@
 
     <!-- Interactive Timeline Roadmap (Gantt-style Matrix) -->
     <section id="timelineView" class="bg-white rounded-2xl border-2 border-teal-100 shadow-md overflow-hidden">
-      <div class="p-3 sm:p-4 bg-teal-50/70 border-b border-teal-100 text-xs sm:text-sm font-bold text-teal-800">
-        <span>※ 各項目をクリックすると「具体的内容」や「参考資料（厚労省PDF等）」の詳細を確認できます。</span>
-      </div>
-
       <div class="overflow-x-auto timeline-scroll">
-        <div class="min-w-[980px]">
+        <div class="min-w-[1040px]">
           <!-- Timeline Header Grid -->
           <div class="grid grid-cols-12 border-b-2 border-teal-600 bg-slate-50 text-center font-black">
             <!-- Left Sticky Item Column -->
-            <div class="col-span-4 p-4 text-left text-base sm:text-lg text-teal-900 bg-teal-50 border-r-2 border-teal-200 flex items-center">
-              カテゴリー ／ 改定・制度項目
+            <div class="col-span-4 sticky left-0 z-50 p-4 text-left bg-white border-r-2 border-teal-300 shadow-[4px_0_8px_-2px_rgba(13,148,136,0.08)] flex flex-col justify-center">
+              <div class="text-base sm:text-lg text-teal-900 font-black">
+                カテゴリー ／ 改定・制度項目
+              </div>
+              <p class="mt-1 text-xs font-normal text-slate-500 leading-snug">
+                ※ 各項目をクリックすると「具体的内容」や「参考資料（厚労省PDF等）」の詳細を確認できます。
+              </p>
             </div>
             <!-- Time Axis Columns (8 columns total = col-span-8) -->
             <div class="col-span-8 grid grid-cols-8 divide-x divide-slate-200">
@@ -206,22 +207,19 @@
                 <div class="bg-teal-700 text-white py-1.5 text-sm sm:text-base tracking-wider">
                   2027年（令和9年）
                 </div>
-                <div class="grid grid-cols-4 divide-x divide-slate-200 flex-1 text-xs sm:text-sm">
-                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
-                    <span class="text-slate-600 font-bold">1月</span>
-                    <span class="text-[11px] text-teal-700 font-bold">諮問・答申</span>
+                <div class="grid grid-cols-4 divide-x divide-slate-200 flex-1 text-sm sm:text-base">
+                  <div class="py-3 px-1 flex flex-col items-center justify-center bg-white">
+                    <span class="text-slate-700 font-bold">1月</span>
                   </div>
-                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
-                    <span class="text-slate-600 font-bold">3月〜4月</span>
-                    <span class="text-[11px] text-slate-400">当初予定</span>
+                  <div class="py-3 px-1 flex flex-col items-center justify-center bg-white">
+                    <span class="text-slate-700 font-bold">3月〜4月</span>
                   </div>
-                  <div class="py-2.5 px-1 flex flex-col justify-center bg-coral-100 border-x-2 border-coral-500 text-coral-800">
-                    <span class="text-base font-black">6月</span>
+                  <div class="py-3 px-1 flex flex-col items-center justify-center bg-coral-100 border-x-2 border-coral-500 text-coral-800">
+                    <span class="text-base sm:text-lg font-black">6月</span>
                     <span class="text-[11px] font-black">改定施行</span>
                   </div>
-                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
-                    <span class="text-slate-600 font-bold">12月</span>
-                    <span class="text-[11px] text-teal-700 font-bold">登録制等</span>
+                  <div class="py-3 px-1 flex flex-col items-center justify-center bg-white">
+                    <span class="text-slate-700 font-bold">12月</span>
                   </div>
                 </div>
               </div>
@@ -231,14 +229,12 @@
                 <div class="bg-teal-600 text-white py-1.5 text-sm sm:text-base tracking-wider">
                   2028年（令和10年）
                 </div>
-                <div class="grid grid-cols-2 divide-x divide-slate-200 flex-1 text-xs sm:text-sm">
-                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
-                    <span class="text-slate-600 font-bold">4月</span>
-                    <span class="text-[11px] text-teal-700 font-bold">情報基盤</span>
+                <div class="grid grid-cols-2 divide-x divide-slate-200 flex-1 text-sm sm:text-base">
+                  <div class="py-3 px-1 flex flex-col items-center justify-center bg-white">
+                    <span class="text-slate-700 font-bold">4月</span>
                   </div>
-                  <div class="py-2.5 px-1 flex flex-col justify-center bg-white">
-                    <span class="text-slate-600 font-bold">12月</span>
-                    <span class="text-[11px] text-teal-700 font-bold">猶予期限</span>
+                  <div class="py-3 px-1 flex flex-col items-center justify-center bg-white">
+                    <span class="text-slate-700 font-bold">12月</span>
                   </div>
                 </div>
               </div>
@@ -248,9 +244,8 @@
                 <div class="bg-teal-500 text-white py-1.5 text-sm sm:text-base tracking-wider">
                   2029年
                 </div>
-                <div class="py-2.5 px-1 flex flex-col justify-center flex-1 bg-white text-xs sm:text-sm">
-                  <span class="text-slate-600 font-bold">3月</span>
-                  <span class="text-[11px] text-slate-500">経過終了</span>
+                <div class="py-3 px-1 flex flex-col items-center justify-center flex-1 bg-white text-sm sm:text-base">
+                  <span class="text-slate-700 font-bold">3月</span>
                 </div>
               </div>
 
@@ -259,9 +254,8 @@
                 <div class="bg-slate-700 text-white py-1.5 text-sm sm:text-base tracking-wider">
                   次期改定
                 </div>
-                <div class="py-2.5 px-1 flex flex-col justify-center flex-1 bg-slate-50 text-xs sm:text-sm">
+                <div class="py-3 px-1 flex flex-col items-center justify-center flex-1 bg-slate-50 text-sm sm:text-base">
                   <span class="text-slate-700 font-bold">R12年度</span>
-                  <span class="text-[11px] text-slate-500">までに検討</span>
                 </div>
               </div>
             </div>
@@ -616,19 +610,23 @@
         if (currentCategory === 'all' && item.category !== lastCategory) {
           lastCategory = item.category;
           const groupRow = document.createElement('div');
-          groupRow.className = `px-4 py-2 font-black text-sm sm:text-base tracking-wide border-y border-teal-200 ${style.groupHeaderBg}`;
-          groupRow.textContent = `■ ${item.categoryLabel}`;
+          groupRow.className = `border-y border-teal-200 ${style.groupHeaderBg}`;
+          groupRow.innerHTML = `
+            <div class="sticky left-0 z-40 inline-block bg-white px-4 py-2 font-black text-sm sm:text-base tracking-wide border-r-2 border-teal-200 shadow-[4px_0_8px_-2px_rgba(13,148,136,0.08)]">
+              ■ ${item.categoryLabel}
+            </div>
+          `;
           timelineBody.appendChild(groupRow);
         }
 
         const row = document.createElement('div');
-        row.className = `animate-row grid grid-cols-12 hover:bg-teal-50/50 transition-colors cursor-pointer group border-l-4 ${style.accentBorder}`;
+        row.className = `animate-row grid grid-cols-12 hover:bg-teal-50/50 transition-colors cursor-pointer group`;
         row.style.animationDelay = `${index * 65}ms`;
         row.addEventListener('click', () => openModal(item));
 
-        // Left Column: Item Title & Badge
+        // Left Column: Item Title & Badge (Sticky on Horizontal Scroll, Opaque White & Topmost Z-Index)
         const leftCol = document.createElement('div');
-        leftCol.className = 'col-span-4 p-3.5 sm:p-4 border-r-2 border-teal-100 flex flex-col justify-center bg-white/80 group-hover:bg-teal-50/40 transition-colors';
+        leftCol.className = `col-span-4 sticky left-0 z-40 p-3.5 sm:p-4 border-l-4 ${style.accentBorder} border-r-2 border-teal-200 shadow-[4px_0_8px_-2px_rgba(13,148,136,0.08)] flex flex-col justify-center bg-white group-hover:bg-teal-50 transition-colors`;
         leftCol.innerHTML = `
           <div class="flex flex-wrap items-center gap-1.5 mb-1">
             <span class="inline-block px-2 py-0.5 rounded text-[11px] sm:text-xs font-bold border ${style.pillBg}">
