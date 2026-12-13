@@ -689,7 +689,7 @@ function renderModal(){
   $('#mtabs').innerHTML='';
   [['form','📋 調査票'],['log','💬 会話メモ'],['info','👤 利用者情報']].forEach(([k,l])=>{const b=document.createElement('button');b.className='tab'+(mtab===k?' on':'');b.textContent=l;b.onclick=()=>{mtab=k;renderModal()};$('#mtabs').appendChild(b)});
   const body=$('#mbody');const pr=G.pr;
-  if(mtab==='info'){body.innerHTML=infoHTML();return}
+  if(mtab==='info'){body.innerHTML=infoHTML()+roomHTML();return}
   if(mtab==='log'){
     if(!G.log.length){body.innerHTML='<p class="note">まだ聞き取りをしていません。</p>';return}
     body.innerHTML=G.log.slice().reverse().map(l=>{const it=BY[l.id];return '<div class="log'+(l.checked?' ok':'')+'"><b>'+it.id+' '+it.n+(l.checked?'　✔記入':'')+'</b>'+esc(l.main)+(l.tell?'<br><span class="un">'+esc(l.tell)+'</span>':'')+'</div>'}).join('');
@@ -712,6 +712,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden
 
 /* ---- 開始・終了 ---- */
 function show(id){['s-start','s-game','s-result'].forEach(s=>$('#'+s).hidden=s!==id);window.scrollTo(0,0)}
+/* ドット絵に描かれているものを文章にする（本物か紛らわしい物かは伏せる） */
+const ITEM_TEXT={'盆栽':'手入れする盆栽がある','散歩の靴':'散歩用の靴が出してある','手すり':'手すりが付いている','杖':'杖が置いてある','お薬カレンダー':'お薬カレンダーが掛かっている','歩行器':'歩行器が置いてある','ポータブルトイレ':'ポータブルトイレがある','おむつ':'おむつのパックがある','吸引器':'吸引器がある','車いす':'車いすが置いてある','ダンベル':'ダンベルがある','ゴルフバッグ':'ゴルフバッグがある','表彰状':'表彰状が飾ってある'};
+function roomHTML(){
+  const pr=G.pr,lv=pr.total.level;
+  const st=pr.bed?['ベッドに寝たきりの状態で、掛け布団をかけている','家族はベッドの奥に立っている']
+    :[pr.aid==='wheel'?'車いすに座っている':'椅子に座っている','家族はそばに立っている'];
+  if(!pr.bed){
+    if(pr.aid==='cane')st.push('手元に杖を置いている');
+    if(pr.aid==='walker')st.push('手元に歩行器を置いている');
+    if(lv>=5)st.push('縦じまのパジャマを着ている');
+    if(lv>=3)st.push('ひざ掛けをかけている');
+  }
+  const room=['畳の居室で、窓にはカーテン','壁に時計と富士山の絵'].concat(pr.items.map(o=>ITEM_TEXT[o.n]));
+  const list=a=>'<ul style="margin:4px 0;padding-left:1.3em">'+a.map(t=>'<li>'+t+'</li>').join('')+'</ul>';
+  return '<h3>家具や居室状況</h3><div class="card"><b>本人の様子</b>'+list(st)+'<b>居室にあるもの</b>'+list(room)+'</div>';
+}
 function infoHTML(){
   const pr=G.pr;
   return '<div class="card"><dl><dt>調査対象者</dt><dd>'+pr.name+' さん（'+pr.age+'歳・'+(pr.female?'女性':'男性')+'）</dd><dt>住まい</dt><dd>自宅（'+pr.live+'）</dd><dt>付き添い</dt><dd>'+pr.rel+'さんが同席</dd><dt>生年月日</dt><dd>'+pr.birth+'</dd><dt>かかりつけ医</dt><dd>'+DEM_HINT[pr.dem]+'</dd></dl></div><p>居間に通されました。利用者の隣に家族が座っています。<br>これから<b>60分</b>で、基本調査の項目を聞き取ります。</p>';
@@ -751,7 +767,9 @@ $('#dlg').onclick=()=>{if(typer&&G.skip)G.skip()};
 const KEY='chosain-career-v1';
 const REWARD=[4000,2000,1000];
 const TITLES=['見習い調査員','新人調査員','駆け出し調査員','一人前の調査員','中堅調査員','ベテラン調査員','主任調査員','エキスパート調査員','名人調査員','伝説の認定調査員'];
-const NEED=[0,8,18,30,45,65,90,120,160,210]; /* ★ごとに必要な経験値 */
+const NEED=[0,10,20,35,50,70,90,115,145,180]; /* ★ごとに必要なレート */
+const RATE=[10,-3,-6,-10]; /* 一致／1段階／2段階／3段階以上。だまされた記入は1件−1 */
+let lastRate=0;
 const newCareer=()=>({n:0,hit:0,yen:0,xp:0});
 let CAREER=newCareer();
 try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v.n==='number')CAREER=v}catch(e){}
@@ -759,11 +777,11 @@ function saveCareer(){try{localStorage.setItem(KEY,JSON.stringify(CAREER))}catch
 function careerHTML(diff,pts,penalty,pay,counted){
   let star=1;NEED.forEach((x,i)=>{if(CAREER.xp>=x)star=i+1});
   const rate=CAREER.n?Math.round(CAREER.hit/CAREER.n*100):0;
-  const next=star<10?'次の★まで経験値 '+(NEED[star]-CAREER.xp):'最高レベルです';
+  const next=star<10?'次の★までレート '+(NEED[star]-CAREER.xp):'最高レベルです';
   const yen=v=>v.toLocaleString('ja-JP')+'円';
   const gap=!counted?'記入なし':diff===0?'一致':diff>=3?'3段階以上のずれ':diff+'段階のずれ';
   const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
-  return '<div class="panel" style="text-align:center"><div style="font-size:22px;color:#e09b1a;letter-spacing:2px" aria-label="調査員レベル'+star+'">'+'★'.repeat(star)+'<span style="color:#d8cdb0">'+'★'.repeat(10-star)+'</span></div><div style="font-weight:800;font-size:17px">'+TITLES[star-1]+'</div><div class="note">'+next+'</div></div>'
+  return '<div class="panel" style="text-align:center"><div style="font-size:22px;color:#e09b1a;letter-spacing:2px" aria-label="調査員レベル'+star+'">'+'★'.repeat(star)+'<span style="color:#d8cdb0">'+'★'.repeat(10-star)+'</span></div><div style="font-weight:800;font-size:17px">'+TITLES[star-1]+'</div><div style="font-size:14px">レート <b>'+CAREER.xp+'</b>（今回 <b style="color:'+(lastRate<0?'#c8423a':'#3f8f5a')+'">'+(lastRate>0?'+':lastRate<0?'−':'±')+Math.abs(lastRate)+'</b>）</div><div class="note">'+next+'</div></div>'
     +'<div class="panel"><div class="stats">'+row('調査件数',CAREER.n+'件')+row('正答率',rate+'%')+row('今回の判定',gap)+row('今回の報酬',yen(pay))+row('通算報酬',yen(CAREER.yen))+row('だまされ減点','−'+penalty+'点')+'</div>'+(counted?'':'<p class="note">1項目も記入していない調査は、件数にも報酬にも数えません。</p>')+'</div>';
 }
 
@@ -781,7 +799,7 @@ function finish(){
   const penalty=fooled*3,counted=ids.length>0;
   const pts=counted?Math.max(0,base-penalty):0;
   const pay=counted?(REWARD[diff]||0):0;
-  if(counted){CAREER.n++;if(diff===0)CAREER.hit++;CAREER.yen+=pay;CAREER.xp+=Math.round(pts/10);saveCareer()}
+  if(counted){CAREER.n++;if(diff===0)CAREER.hit++;CAREER.yen+=pay;const before=CAREER.xp;CAREER.xp=Math.max(0,before+RATE[Math.min(diff,3)]-fooled);lastRate=CAREER.xp-before;saveCareer()}else lastRate=0;
   const rk=pts>=90?'S':pts>=75?'A':pts>=55?'B':pts>=35?'C':'D';
   const cm={S:'お見事！ベテラン認定調査員です。',A:'とても良い調査でした。',B:'まずまず。矛盾のチェックを意識してみましょう。',C:'うその返答にだまされがち。手がかりと動作確認を活用しましょう。',D:'時間配分と聞き取りの順序を見直してみましょう。'}[rk];
   const s=$('#s-result');
