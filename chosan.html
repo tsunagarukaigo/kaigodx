@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>認定調査員はキミだ！</title>
+<meta name="claude:search" content="介護保険の認定調査員になって、ドット絵のお年寄りに質問や動作の指示をし、返答を調査票に記入して介護度（自立〜要介護5）を予想するゲーム。ゲーム内の制限時間は60分で、質問ごとに2〜10分が減る。認知症が重いほどうその返答が増える。レトロなRPG風の会話画面。聞き取り・推理・シミュレーションゲーム。">
+<style>
+:root{--ink:#2b2118;--paper:#fbf5e6;--navy:#1d2a44;--gold:#ffd77a;--accent:#e8743b;--green:#3f8f5a;--red:#c8423a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e4d5b4;color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
+button{font-family:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+#app{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--paper);display:flex;flex-direction:column;border-left:3px solid var(--ink);border-right:3px solid var(--ink)}
+.screen{flex:1;display:flex;flex-direction:column}
+
+/* start */
+.start{padding:22px 18px 28px;gap:14px}
+.title{text-align:center;margin:6px 0 2px}
+.title .sub{font-size:13px;color:#7a6548;letter-spacing:.08em}
+.title h1{margin:2px 0 0;font-size:27px;line-height:1.3;letter-spacing:.03em}
+.title h1 span{color:var(--accent)}
+.panel{background:#fff;border:3px solid var(--ink);border-radius:8px;box-shadow:4px 4px 0 var(--ink);padding:12px 14px}
+.panel h2{margin:0 0 6px;font-size:15px;background:var(--ink);color:#fff;display:inline-block;padding:0 10px;border-radius:4px}
+.panel ul{margin:6px 0 0;padding-left:1.3em}
+.panel li{margin:3px 0;font-size:14px}
+.big{display:block;width:100%;padding:14px;font-size:18px;font-weight:700;background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:10px;box-shadow:0 5px 0 var(--ink);text-shadow:1px 1px 0 rgba(0,0,0,.25)}
+.big:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.big.alt{background:#fff;color:var(--ink);text-shadow:none}
+.note{font-size:12px;color:#6d5b42}
+
+/* game */
+.hud{display:flex;justify-content:space-between;align-items:stretch;gap:8px;padding:8px 10px;background:#fff1cc;border-bottom:3px solid var(--ink)}
+.pill{border:3px solid var(--ink);border-radius:8px;background:#fff;padding:3px 10px;box-shadow:3px 3px 0 var(--ink);min-width:0}
+.clock{display:flex;flex-direction:column}
+.clock .t{font-size:24px;font-weight:800;font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.15}
+.clock .r{font-size:11px;color:#7a6548}
+.bar{height:6px;background:#e5dcc4;border:2px solid var(--ink);border-radius:4px;overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;background:var(--green);width:100%;transition:width .5s,background .3s}
+.lvl{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.lvl .cap{font-size:11px;color:#7a6548}
+.lvl .v{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}
+.lvl .v.bump{animation:bump .6s}
+@keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.25);color:var(--accent)}100%{transform:scale(1)}}
+.meter{display:flex;gap:2px;margin-top:3px}
+.meter b{width:11px;height:7px;background:#e5dcc4;border:1px solid var(--ink);display:block}
+.meter b.on{background:var(--accent)}
+.stage{border-bottom:3px solid var(--ink);background:#f3e2c7;line-height:0}
+canvas{width:100%;height:auto;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.dlg{margin:8px 8px 6px;background:var(--navy);color:#fff;border:3px solid var(--ink);outline:3px solid var(--gold);outline-offset:-7px;border-radius:8px;padding:12px 16px;min-height:122px;font-size:15px;line-height:1.65;cursor:pointer}
+.who{font-size:12px;color:var(--gold);margin-bottom:2px;font-weight:700}
+.tell{color:#a9bddc;font-size:13px;display:block;margin-top:2px}
+.chk{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:0 6px;border:2px solid var(--gold);color:var(--gold);background:transparent;border-radius:4px;line-height:1.5;vertical-align:baseline;animation:blink 1.2s infinite}
+.chk:hover{background:var(--gold);color:var(--navy)}
+.chk.done{border-color:#7ee2a0;color:#7ee2a0;animation:none;cursor:default}
+@keyframes blink{50%{opacity:.55}}
+.opts{display:grid;gap:8px;padding:2px 8px 8px}
+.choice{display:flex;align-items:center;gap:8px;text-align:left;padding:9px 12px;min-height:52px;background:#fff;border:3px solid var(--ink);border-radius:10px;box-shadow:0 4px 0 var(--ink);font-size:14px;line-height:1.45}
+.choice:active:not([disabled]){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.choice .k{font-size:19px;flex:none}
+.choice .tx{flex:1;min-width:0}
+.choice .tag{display:inline-block;font-size:10px;background:#dfe8f5;border:1px solid #6a85b3;border-radius:8px;padding:0 6px;margin-left:4px;vertical-align:middle}
+.choice .cost{flex:none;font-size:12px;font-weight:700;background:var(--ink);color:#fff;border-radius:12px;padding:2px 9px;white-space:nowrap}
+.choice.act{background:#fff4e2}
+.choice[disabled]{opacity:.45;cursor:not-allowed}
+.foot{display:flex;gap:8px;padding:0 8px 14px}
+.foot button{flex:1;padding:8px 6px;font-size:13px;font-weight:700;background:#fff;border:3px solid var(--ink);border-radius:8px}
+.foot button.end{background:#ffe3df}
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);max-width:92%;width:max-content;background:#2b2118;color:#fff;border:3px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:13px;line-height:1.5;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.warn{border-color:#ff8a7a;background:#4a1d18}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(20,14,8,.62);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:520px;max-height:88vh;max-height:88dvh;background:var(--paper);border:3px solid var(--ink);border-bottom:0;border-radius:14px 14px 0 0;display:flex;flex-direction:column}
+.sheet header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:3px solid var(--ink);background:#fff1cc;border-radius:11px 11px 0 0}
+.sheet header .tabs{display:flex;gap:6px;flex:1}
+.tab{padding:4px 10px;border:2px solid var(--ink);border-radius:6px;background:#fff;font-size:13px;font-weight:700}
+.tab.on{background:var(--ink);color:#fff}
+.x{width:34px;height:34px;border:2px solid var(--ink);border-radius:6px;background:#fff;font-size:16px;font-weight:700}
+.sheet .body{overflow:auto;padding:10px 12px 18px;flex:1;-webkit-overflow-scrolling:touch}
+.sheet h3{margin:12px 0 4px;font-size:14px;border-left:6px solid var(--accent);padding-left:8px}
+table.f{width:100%;border-collapse:collapse;font-size:13px}
+table.f td{border-bottom:1px dashed #cdbd98;padding:4px 4px;vertical-align:top}
+table.f td:first-child{width:3.2em;color:#7a6548;white-space:nowrap}
+.un{color:#a99c80}
+.card{border:2px solid var(--ink);background:#fff;border-radius:8px;padding:8px 10px;font-size:14px;margin:6px 0}
+.card dl{margin:0;display:grid;grid-template-columns:7.5em 1fr;gap:2px 6px}
+.card dt{color:#7a6548;font-size:12px}
+.card dd{margin:0}
+.log{border-left:4px solid #c9b78d;padding:2px 8px;margin:6px 0;font-size:13px}
+.log b{font-size:12px;color:#6d5b42;display:block}
+.log.ok{border-color:var(--green)}
+
+/* result */
+.result{padding:16px 14px 28px;gap:12px}
+.rank{text-align:center}
+.rank .rk{display:inline-block;width:84px;height:84px;line-height:78px;font-size:46px;font-weight:900;border:4px solid var(--ink);border-radius:50%;background:var(--gold);box-shadow:4px 4px 0 var(--ink);color:var(--ink)}
+.rank .pt{font-size:14px;margin-top:6px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vs>div{border:3px solid var(--ink);background:#fff;border-radius:10px;padding:8px;text-align:center;box-shadow:3px 3px 0 var(--ink)}
+.vs small{display:block;font-size:11px;color:#7a6548}
+.vs strong{font-size:22px}
+.vs .good{background:#e3f6e8}.vs .bad{background:#ffe9e5}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13px}
+.stats div{display:flex;justify-content:space-between;border-bottom:1px dashed #cdbd98;padding:2px 0}
+.rt{width:100%;border-collapse:collapse;font-size:12.5px}
+.rt th{background:var(--ink);color:#fff;font-weight:600;padding:3px 5px;text-align:left}
+.rt td{border-bottom:1px solid #e1d5b6;padding:4px 5px;vertical-align:top}
+.rt tr.ng td{background:#fff0ed}
+.rt tr.ok td{background:#f0faf2}
+.rt .tip{font-size:11.5px;color:#7a5a2e}
+.m{font-weight:800}.m.ok{color:var(--green)}.m.ng{color:var(--red)}
+@media (max-width:380px){.lvl .v{font-size:19px}.clock .t{font-size:21px}.meter b{width:9px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- START -->
+<section id="s-start" class="screen start">
+  <div class="title">
+    <div class="sub">要介護認定 ✕ 聞き取りゲーム</div>
+    <h1>認定調査員は<span>キミだ！</span></h1>
+  </div>
+  <div class="panel">
+    <h2>あなたの仕事</h2>
+    <ul>
+      <li>制限時間は<b>ゲーム内で60分</b>。質問や動作の指示をするたびに、<b>2〜10分</b>が減ります。</li>
+      <li>画面の下に<b>4つ</b>の聞き取り項目がランダムに出ます。1つ選ぶと、利用者や家族が答えてくれます。</li>
+      <li>答えが本当だと思ったら、会話の末尾の<span class="chk" style="animation:none">チェック</span>を押して調査票に記入。右上の<b>想定介護度</b>が変わります。</li>
+      <li>本人と家族には<b>性格</b>（正直・嘘つき・適当・見栄っ張り・心配性）があります。調査中は伏せられ、結果で明かされます。</li>
+      <li>認知症が重いほど、<b>うその返答</b>が増えます。「目が泳ぐ」「家族の様子」などの手がかりを見逃さないこと。</li>
+      <li>部屋の小物や服装も手がかりです。ただし性格によっては、<b>紛らわしい物</b>が置かれています。</li>
+      <li>動作の確認は時間がかかりますが、言葉だけの質問よりだまされにくいです。</li>
+    </ul>
+  </div>
+  <div class="panel">
+    <h2>判定の基準</h2>
+    <ul>
+      <li>調査項目は、添付の「認定調査員テキスト2009 改訂版」の<b>基本調査55項目</b>（第1〜5群）です。選択肢と選択基準はテキストに沿っています。</li>
+      <li>介護度の推計は、項目ごとの「手間」を合計した簡易モデルです。実際の一次判定は樹形モデルなので、数値は目安です。</li>
+      <li>未調査の項目は、調べた項目の傾向から補って予想します。</li>
+    </ul>
+  </div>
+  <button class="big" id="btn-visit">🏠 利用者のお宅を訪問する</button>
+  <p class="note">※簡略化：1-1麻痺等・1-2拘縮は3段階に、視力・聴力は「判断不能」を除外。特別な医療（第6）と日常生活自立度（第7）は対象外です。</p>
+</section>
+
+<!-- GAME -->
+<section id="s-game" class="screen" hidden>
+  <div class="hud">
+    <div class="pill clock">
+      <div class="t">🕐 <span id="clk">10:00</span> <span id="season" style="font-family:inherit;font-size:16px;margin-left:6px"></span></div>
+      <div class="r">残り <b id="rem">60</b> 分</div>
+      <div class="bar"><i id="tbar"></i></div>
+    </div>
+    <div class="pill lvl">
+      <div class="cap">想定介護度</div>
+      <div class="v" id="lvl">―</div>
+      <div class="meter" id="meter"></div>
+    </div>
+  </div>
+  <div class="stage"><canvas id="cv" aria-label="利用者のドット絵"></canvas></div>
+  <div class="dlg" id="dlg" role="log" aria-live="polite"><div class="who" id="who"></div><div id="txt"></div></div>
+  <div class="opts" id="opts"></div>
+  <div class="foot">
+    <button id="btn-form">📋 調査票・メモ</button>
+    <button id="btn-end" class="end">⏹ 調査を終えて判定</button>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="s-result" class="screen result" hidden></section>
+</div>
+
+<div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true"><header><div class="tabs" id="mtabs"></div><button class="x" id="mx" aria-label="閉じる">✕</button></header><div class="body" id="mbody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   データ：基本調査項目（認定調査員テキスト2009 改訂版 準拠）
+   I(id, 群, 項目名, 種別(q=質問/a=動作指示), 所要分, 話し手(p本人/f家族/b両方), 質問文, 動作, 選択基準メモ, [[選択肢, 手間(分), [返答…]]…])
+   'b'の返答は [本人の返答, 家族の返答]
+   ============================================================ */
+const I=(id,g,n,t,c,w,q,an,s,ch)=>({id,g,n,t,c,w,q,an,s,ch:ch.map(x=>({l:x[0],w:x[1],r:x[2]}))});
+const GN=["","第1群 身体機能・起居動作","第2群 生活機能","第3群 認知機能","第4群 精神・行動障害","第5群 社会生活への適応"];
+const FREQ="過去1か月の頻度で選ぶ。月1回未満＝ない／月1回以上・週1回未満＝ときどきある／週1回以上＝ある。";
+const SUP="介助がなければ1。常時の付き添いが必要な確認・指示・声かけは「見守り等」。";
+const ITEMS=[
+I('1-1',1,'麻痺等の有無','a',4,'p','両手を前に上げ、足も動かしてもらう','arms','麻痺や筋力低下がある部位を選ぶ（複数部位も可）。※本ゲームは3段階に簡略化。',[
+ ['ない',0,['（両腕をすっと上げ、足先もぴんと動かした）「どこも悪くないですよ」']],
+ ['あり（1部位）',3,['（左腕だけ上がりきらず、少し震えている）「こっちの腕は力が入らんのですよ」']],
+ ['あり（複数部位）',6,['（右腕も右足も、ほとんど動かない）「……動かんのですよ、これが」']]]),
+I('1-2',1,'拘縮の有無','a',5,'p','肩や膝をゆっくり動かし、関節の動きを確かめる','bend','他動的に動かして関節の動く範囲に制限があれば該当。※3段階に簡略化。',[
+ ['ない',0,['（肩も膝もなめらかに動く）「痛くもないですよ」']],
+ ['あり（1部位）',3,['（右肩を動かすと途中で止まる）「そこから上はもう上がらんのです」']],
+ ['あり（複数部位）',6,['（肩も膝も、曲げ伸ばしがほとんどできない）「かたくなってしまってねぇ」']]]),
+I('1-3',1,'寝返り','a',6,'p','ベッドで横になり、寝返りを打ってもらう','roll','何にもつかまらず（片側だけでも）寝返りできれば1。柵などにつかまれば2。',[
+ ['つかまらないでできる',0,['（ごろんと自分で横を向いた）「寝返りなんて毎晩してますよ」']],
+ ['何かにつかまればできる',2,['（ベッド柵をつかんで、よいしょと横を向いた）「柵がないと、ちょっとね」']],
+ ['できない',5,['（腕は動かすが、体の向きは変わらない）「自分では向きを変えられんのです」']]]),
+I('1-4',1,'起き上がり','a',7,'p','寝た状態から、起き上がってもらう','rise','ベッド上で手や肘をつく動作は「つかまらない」に含む。柵・ひも・バー等につかまれば2。',[
+ ['つかまらないでできる',0,['（肘をついて、すっと起き上がった）「朝はいつもこうですよ」']],
+ ['何かにつかまればできる',2,['（ベッド柵につかまって、ゆっくり起き上がった）「これにつかまらんとねぇ」']],
+ ['できない',5,['（もがいているが、起き上がれない）「だめじゃ、一人では起きられんです」']]]),
+I('1-5',1,'座位保持','a',5,'p','椅子の背もたれから離れて、座り続けてもらう','sit','背もたれや支えなしで座れれば1。自分の手で座面等を支えれば2。介護者の手の支えが必要なら3。',[
+ ['できる',0,['（背筋を伸ばして、座り続けている）「ずっと座っていられますよ」']],
+ ['自分の手で支えればできる',1,['（両手で座面をつかんで、ようやく姿勢を保っている）「手を離すと傾いてしまうんです」']],
+ ['支えてもらえればできる',3,['（{F}が背中を支えると、なんとか座れている）「支えてもらわんと座れんです」']],
+ ['できない',6,['（体がずるずると横に傾いていく）「……」']]]),
+I('1-6',1,'両足での立位保持','a',6,'p','立ち上がって、しばらくそのまま立ってもらう','stand','何にもつかまらず立てれば1。壁・手すり・杖等につかまって可能なら2。',[
+ ['支えなしでできる',0,['（手を離したまま、しっかり立っている）「立つだけならなんともないですよ」']],
+ ['何か支えがあればできる',2,['（椅子の背につかまって、足を踏ん張っている）「つかまっとれば立てますよ」']],
+ ['できない',5,['（立とうとするが、膝が崩れてしまう）「立っとるのは無理ですなぁ」']]]),
+I('1-7',1,'歩行','a',10,'p','部屋の中を歩いてもらう','walk','杖・歩行器の使用や壁伝い歩きは「何かにつかまればできる」。',[
+ ['つかまらないでできる',0,['（部屋の端まで、すたすたと歩いた）「散歩は毎日ですよ」']],
+ ['何かにつかまればできる',3,['（杖と壁を頼りに、ゆっくり歩いた）「杖がないと、ふらふらしてねぇ」']],
+ ['できない',6,['（立ち上がれず、一歩も進めない）「歩けんのですよ、もう」']]]),
+I('1-8',1,'立ち上がり','a',6,'p','座った状態から、立ち上がってもらう','stand','つかまらずに立ち上がれれば1。ベッド柵・手すり・壁等につかまれば2。',[
+ ['つかまらないでできる',0,['（手を使わずに、すっと立ち上がった）「よっこいしょ、っと」']],
+ ['何かにつかまればできる',2,['（テーブルに手をついて、ゆっくり立ち上がった）「何かにつかまらんと立てんのですよ」']],
+ ['できない',5,['（腰を浮かせるが、また座り込んだ）「自分では立てんです」']]]),
+I('1-9',1,'片足での立位保持','a',5,'p','片足を上げて、そのまま立ってもらう','oneleg','何もつかまらず、いずれか一側の足で立てれば1。壁や手すり等につかまれば2。',[
+ ['支えなしでできる',0,['（片足をひょいと上げ、しばらくそのまま立っていた）「まだまだいけますよ」']],
+ ['何か支えがあればできる',1,['（壁に手をついて、片足を少しだけ上げた）「手をつかんと無理ですなぁ」']],
+ ['できない',3,['（足を上げようとしてふらつき、{F}が慌てて支えた）「片足は無理ですよ」']]]),
+I('1-10',1,'洗身','q',3,'b','お風呂で体を洗うのは、誰かが手伝っていますか？','talk','介助の方法で評価。見守り等が行われている場合も「一部介助」に含む。',[
+ ['介助されていない',0,['「風呂は一人で入っとるよ。体も自分で洗うで」','「お風呂は本人一人で入って、自分で洗っています」']],
+ ['一部介助',3,['「背中と足だけは、洗ってもらっとるよ」','「背中や足は私が洗ってあげています」']],
+ ['全介助',6,['「自分じゃ何もできんで、全部洗ってもらっとる」','「入浴は全部私が洗っています。大変ですが…」']]]),
+I('1-11',1,'つめ切り','q',2,'b','爪は、ご自分で切っていますか？','talk','一部介助は、見守り・確認や、片手・足だけの介助も含む。',[
+ ['介助されていない',0,['「爪くらい自分で切るよ」','「爪は自分で切っています」']],
+ ['一部介助',1,['「足の爪だけは、切ってもらっとるよ」','「足の爪だけ私が切っています」']],
+ ['全介助',3,['「爪は人に切ってもらうばかりじゃ」','「両手足とも、私が切っています」']]]),
+I('1-12',1,'視力','a',5,'p','視力確認表の図を見せて、見えるか確かめる','look','新聞の字が見えれば1。約1m先の図→2、目の前に置けば見える→3。',[
+ ['普通（日常生活に支障がない）',0,['（新聞の字を読み、1m先の図もすぐ指さした）「見えますよ」']],
+ ['約1m離れた視力確認表の図が見える',1,['（新聞の字は読めないが、1m先の図は指さした）「大きいものならなんとか」']],
+ ['目の前に置いた視力確認表の図が見える',2,['（1m先の図には首をかしげ、目の前に置くと指さした）「近くじゃないと見えんです」']],
+ ['ほとんど見えない',3,['（目の前の図にも反応しない）「ぼんやり明るいのが分かるくらいですわ」']]]),
+I('1-13',1,'聴力','a',4,'p','いろいろな大きさの声で話しかけ、聞こえ方を確かめる','ear','普通の声で支障なし→1。普通の声がやっと聞き取れる→2。かなり大きな声でないと→3。',[
+ ['普通',0,['（小さめの声にもすぐ返事をした）「聞こえとりますよ」']],
+ ['普通の声がやっと聞き取れる',1,['（普通の声で何度か聞き返された）「え？ もう一回言ってくれんかね」']],
+ ['かなり大きな声なら何とか聞き取れる',2,['（耳元で大きな声を出すと、ようやくうなずいた）「大きな声でないとなぁ」']],
+ ['ほとんど聞えない',3,['（耳元で大声を出しても反応が薄い）「…………」']]]),
+
+I('2-1',2,'移乗','q',3,'b','ベッドや椅子への乗り移りは、手伝いが要りますか？','talk',SUP,[
+ ['介助されていない',0,['「自分でさっさと乗り移っとるよ」','「移るのは一人でできています」']],
+ ['見守り等',2,['「危ないから、そばで見ててもらっとる」','「転ばないか心配で、横で見守っています」']],
+ ['一部介助',4,['「腕を支えてもらわんと、移れんのよ」','「腕を支えれば、あとは自分で移れます」']],
+ ['全介助',6,['「抱えてもらわんと、動けんのです」','「全部抱えて移しています。一人では大変で…」']]]),
+I('2-2',2,'移動','q',3,'b','家の中や外の移動は、誰かの手助けが要りますか？','talk',SUP,[
+ ['介助されていない',0,['「家の中なら、自由に動いとるよ」','「移動は一人でできています」']],
+ ['見守り等',2,['「ついてきてもらっとると安心でな」','「転ばないよう、そばについて歩いています」']],
+ ['一部介助',4,['「手を引いてもらったり、車いすを押してもらったりじゃ」','「車いすを押す場面もあり、部分的に手助けしています」']],
+ ['全介助',6,['「どこへ行くにも連れて行ってもらうよ」','「移動は車いすで、全部押して連れて行っています」']]]),
+I('2-3',2,'えん下','a',6,'p','お茶を一口飲んでもらい、飲み込みを確かめる','drink','問題なく飲み込めれば1。できない、または誤えんがあれば3。どちらにも含まれなければ「見守り等」。',[
+ ['できる',0,['（お茶をごくりと飲み込んだ）「うん、うまいお茶じゃ」']],
+ ['見守り等',2,['（少しずつゆっくり飲み、{F}がそばで様子を見ている）「急いで飲むとむせるでな」']],
+ ['できない',5,['（お茶を口に含むが飲み込めず、むせてしまった）「ごほっ……だめじゃ」']]]),
+I('2-4',2,'食事摂取','q',3,'b','食事は、ご自分で食べていますか？','talk','見守り等は、確認・指示・声かけ・皿の置き換えなど。',[
+ ['介助されていない',0,['「飯は自分で食っとるよ。残さんで」','「食事は自分で食べています」']],
+ ['見守り等',2,['「そばで声をかけてもらうと、食べられるんじゃ」','「放っておくと止まってしまうので、声をかけています」']],
+ ['一部介助',5,['「手を添えてもらったり、細かく切ってもらったり…」','「食べやすく整えると、あとは自分で食べます」']],
+ ['全介助',8,['「食べさせてもらっとるよ」','「口に運んで、食べさせています」']]]),
+I('2-5',2,'排尿','q',3,'b','トイレでの用足しは、どうされていますか？','talk','トイレへの誘導のための確認・声かけも「見守り等」。',[
+ ['介助されていない',0,['「トイレは一人で行っとる」','「トイレは自分で行っています」']],
+ ['見守り等',2,['「行きたい時、声をかけてもらうと行けるんじゃ」','「時間を見て、トイレに誘っています」']],
+ ['一部介助',5,['「ズボンを下ろすのを、手伝ってもらうかな」','「後始末や、衣類の上げ下ろしを手伝っています」']],
+ ['全介助',8,['「おむつじゃよ。替えてもらっとる」','「おむつを使っていて、替えは私がしています」']]]),
+I('2-6',2,'排便','q',3,'b','お通じのときは、どうされていますか？','talk','トイレへの誘導のための確認・声かけも「見守り等」。',[
+ ['介助されていない',0,['「そっちも一人で済ませとるよ」','「排便も自分でできています」']],
+ ['見守り等',2,['「トイレに行く時は、そばについてもらうんじゃ」','「声かけや、見守りはしています」']],
+ ['一部介助',5,['「始末は、手伝ってもらうんよ」','「後始末だけ私がしています」']],
+ ['全介助',8,['「全部、おむつの世話になっとる」','「排便の処置はすべて私がしています」']]]),
+I('2-7',2,'口腔清潔','q',2,'b','歯みがきは、自分でできていますか？','talk','歯みがき中の指示や磨き残しの確認も「一部介助」。',[
+ ['介助されていない',0,['「歯は自分で磨いとる」','「歯みがきは自分で済ませています」']],
+ ['一部介助',2,['「磨き残しを、見てもらっとるよ」','「仕上げ磨きや、磨き残しの確認をしています」']],
+ ['全介助',4,['「歯みがきは、してもらうばっかりじゃ」','「歯みがきは全部私がしています」']]]),
+I('2-8',2,'洗顔','q',2,'b','顔を洗うのは、自分でされていますか？','talk','洗顔中の見守りや、濡れていないかの確認も「一部介助」。',[
+ ['介助されていない',0,['「顔くらい自分で洗うわい」','「洗顔は自分でしています」']],
+ ['一部介助',1,['「タオルを用意してもらうよ」','「タオルを用意して、拭くのを手伝います」']],
+ ['全介助',3,['「顔は拭いてもらうだけじゃ」','「蒸しタオルで私が拭いています」']]]),
+I('2-9',2,'整髪','q',2,'b','髪をとかしたり整えたりは、ご自分で？','talk','見守り等（確認・指示・声かけ）も「一部介助」に含む。',[
+ ['介助されていない',0,['「髪くらい自分でとかすよ」','「整髪は自分でしています」']],
+ ['一部介助',1,['「後ろのほうだけ、やってもらうんじゃ」','「後ろ髪は私が整えています」']],
+ ['全介助',3,['「髪は全部やってもらっとるよ」','「髪は全部私が整えています」']]]),
+I('2-10',2,'上衣の着脱','a',5,'p','カーディガンを脱いで、もう一度着てもらう','dress',SUP,[
+ ['介助されていない',0,['（すっと脱いで、さっと羽織り直した）「着替えは慣れたもんですよ」']],
+ ['見守り等',2,['（袖を通せているが、{F}が横で声をかけている）「ほれ、次は左じゃな」']],
+ ['一部介助',3,['（片袖は通せたが、もう片方は{F}が手伝った）「後ろがうまくいかんでなぁ」']],
+ ['全介助',5,['（腕がうまく動かせず、{F}がすべて着せ替えた）「自分ではできんのよ」']]]),
+I('2-11',2,'ズボン等の着脱','q',3,'b','ズボンの着替えは、一人でできますか？','talk',SUP,[
+ ['介助されていない',0,['「ズボンぐらい自分で履くよ」','「着替えは一人でできています」']],
+ ['見守り等',2,['「そばで見てもらってるよ。履き間違えるでな」','「裏表や前後を間違えるので、見守っています」']],
+ ['一部介助',4,['「腰まで上げてもらうと、あとは自分でできる」','「足を通すのを手伝っています」']],
+ ['全介助',6,['「着せてもらうばっかりじゃ」','「着替えは全部私がしています」']]]),
+I('2-12',2,'外出頻度','q',2,'b','この1か月で、家の外へ出かけたのは何回くらいですか？','talk','1回概ね30分以上、敷地外へ出る頻度。週1回以上／月1回以上／月1回未満。徘徊や救急搬送は外出に含めない。',[
+ ['週1回以上',0,['「毎日のように、近所を歩いとるよ」','「ほぼ毎日、買い物や散歩に出ています」']],
+ ['月1回以上',1,['「病院の日くらいかのう。月に二、三回じゃ」','「通院などで、月に数回出る程度です」']],
+ ['月1回未満',3,['「ほとんど家におるよ。出ることはないなぁ」','「この1か月は、ほとんど外出していません」']]]),
+
+I('3-1',3,'意思の伝達','q',3,'p','今日は、どんなことでお困りですか？','talk','手段を問わず常時誰にでも伝達できれば1。「痛い」「腹が減った」等限られた内容のみなら3。',[
+ ['調査対象者が意思を他者に伝達できる',0,['「足腰が少し弱ってきたので、手すりをつけてもらえんかと思いましてな」']],
+ ['ときどき伝達できる',1,['「えーと…その…あれが…（言葉に詰まる）…まあ、そういうことで…」']],
+ ['ほとんど伝達できない',2,['「痛い……ごはん……」（限られた言葉しか出てこない）']],
+ ['できない',4,['（問いかけにまったく反応がない）']]]),
+I('3-2',3,'毎日の日課を理解','q',3,'p','いつも何時ごろ起きて、ごはんはいつ食べますか？','talk','質問に、ほぼ正確に回答できれば「できる」。誤りや無回答は「できない」。',[
+ ['できる',0,['「朝は6時に起きて、7時に朝ごはん。昼は12時、晩は6時じゃな」']],
+ ['できない',2,['「え、えーと…今は何時じゃったかな…朝も昼も、よう分からんなぁ」']]]),
+I('3-3',3,'生年月日や年齢を言う','q',2,'p','お誕生日と、お歳を教えてください','talk','ほぼ正確に回答できれば「できる」。実際と数日のずれなら「できる」。',[
+ ['できる',0,['「{BIRTH}生まれの、{AGE}歳ですよ」']],
+ ['できない',2,['「えーと…{WRONG}…いや、違ったかな。いくつじゃったかね」']]]),
+I('3-4',3,'短期記憶','q',4,'p','ここへ来る前は、何をしていたか覚えていますか？','talk','面接の直前に何をしていたか思い出せるかで評価。',[
+ ['できる',0,['「さっきまで{PRE}いましたよ。そこへあんたが来なすった」']],
+ ['できない',2,['「さっき？……はて、何をしとったかのう。思い出せんわ」']]]),
+I('3-5',3,'自分の名前を言う','q',2,'p','お名前を教えていただけますか？','talk','旧姓でも、自分の名前を言えれば「できる」。',[
+ ['できる',0,['「{NAME}と申します」']],
+ ['できない',2,['「名前……？ えーと……（首をかしげて黙ってしまった）」']]]),
+I('3-6',3,'今の季節を理解する','q',2,'p','今は、春夏秋冬のどの季節でしょうか？','talk','旧暦での季節でも、季節を理解していれば「できる」。',[
+ ['できる',0,['「今は{SEASON}ですなぁ。{SEASONDETAIL}」']],
+ ['できない',2,['「今は…{WRONGSEASON}かのう。いや…よう分からん」']]]),
+I('3-7',3,'場所の理解','q',2,'p','ここは、どこだか分かりますか？','talk','所在地や施設名ではなく、「自宅」「施設」など場所の種類が答えられれば「できる」。',[
+ ['できる',0,['「ここは自分の家の居間ですよ」']],
+ ['できない',2,['「ここ？ …どこじゃったかな。病院かね？ 知らん場所じゃ」']]]),
+I('3-8',3,'徘徊','q',3,'f','目的もなく歩き回ってしまうことは、ありますか？','talk',FREQ,[
+ ['ない',0,['「ありません。家の中でも落ち着いていますよ」']],
+ ['ときどきある',2,['「月に数回、夜中に家の中を歩き回ることがあります」']],
+ ['ある',4,['「ほぼ毎日、あてもなく外へ出ようとして歩き回ります」']]]),
+I('3-9',3,'外出すると戻れない','q',3,'f','外出して、一人で家に戻れなくなったことは？','talk',FREQ,[
+ ['ない',0,['「ないですね。近所なら一人で帰ってこられます」']],
+ ['ときどきある',2,['「ひと月に一度くらい、道に迷って警察のお世話になりました」']],
+ ['ある',3,['「週に何度も、帰り道が分からなくなってしまいます」']]]),
+
+I('4-1',4,'物を盗られたなどと被害的になる','q',3,'f','「物を盗られた」などと言うことは、ありますか？','talk',FREQ,[
+ ['ない',0,['「そんなことは言いませんね」']],['ときどきある',1,['「たまに『財布がない、誰かが盗った』と言います」']],['ある',2,['「毎日のように『盗られた』と責められるんです」']]]),
+I('4-2',4,'作話をする','q',3,'f','なかったことを、あったように話すことは？','talk',FREQ,[
+ ['ない',0,['「ありません。話はつじつまが合っています」']],['ときどきある',1,['「たまに、行ってもない場所の話を本気でします」']],['ある',2,['「しょっちゅう、ありもしない話を作って話すんです」']]]),
+I('4-3',4,'感情が不安定になる','q',3,'f','急に泣いたり、笑ったりすることは？','talk',FREQ,[
+ ['ない',0,['「感情は落ち着いています」']],['ときどきある',1,['「たまに、急に泣き出して止まらないことがあります」']],['ある',2,['「ほぼ毎日、泣いたり笑ったり、気持ちの波が激しいです」']]]),
+I('4-4',4,'昼夜の逆転','q',3,'f','昼と夜が逆になってしまうことは？','talk',FREQ,[
+ ['ない',0,['「夜はちゃんと眠っています」']],['ときどきある',1,['「ときどき、夜に起きて昼にうとうとしています」']],['ある',2,['「夜中ずっと起きていて、昼間に寝てばかりです」']]]),
+I('4-5',4,'しつこく同じ話をする','q',3,'f','同じ話を、しつこく繰り返すことは？','talk',FREQ,[
+ ['ない',0,['「ありませんね」']],['ときどきある',1,['「たまに同じ話が続きます」']],['ある',2,['「何度も何度も、一日中同じ話をしています」']]]),
+I('4-6',4,'大声をだす','q',3,'f','大きな声を出してしまうことは？','talk',FREQ,[
+ ['ない',0,['「穏やかで、大声は出しません」']],['ときどきある',1,['「たまに、怒って大きな声を出すことがあります」']],['ある',2,['「毎日のように、大声で叫びます」']]]),
+I('4-7',4,'介護に抵抗する','q',3,'f','お世話を嫌がったり、抵抗することは？','talk',FREQ,[
+ ['ない',0,['「素直に受け入れてくれます」']],['ときどきある',1,['「着替えのときなど、たまに嫌がります」']],['ある',2,['「ほとんど毎回、手を払いのけて嫌がります」']]]),
+I('4-8',4,'「家に帰る」等と言い落ち着きがない','q',3,'f','「家に帰る」と言って、落ち着かなくなることは？','talk',FREQ,[
+ ['ない',0,['「そんなことはありません」']],['ときどきある',1.5,['「夕方になると、ときどき『家に帰る』と言います」']],['ある',3,['「毎日、夕方になると『帰る帰る』と落ち着きません」']]]),
+I('4-9',4,'一人で外に出たがり目が離せない','q',3,'f','一人で外に出ていこうとして、目が離せないことは？','talk',FREQ,[
+ ['ない',0,['「出て行くことはありません」']],['ときどきある',1.5,['「月に数回、目を離すと外に出てしまいます」']],['ある',3,['「毎日、目が離せません。鍵をかけています」']]]),
+I('4-10',4,'いろいろなものを集めたり、無断でもってくる','q',3,'f','いろいろな物を集めたり、無断で持ってくることは？','talk',FREQ,[
+ ['ない',0,['「ありません」']],['ときどきある',1,['「たまに、人のものを持ってきてしまいます」']],['ある',2,['「家中、拾ってきたものでいっぱいです」']]]),
+I('4-11',4,'物を壊したり、衣類を破いたりする','q',3,'f','物を壊したり、衣類を破いたりすることは？','talk',FREQ,[
+ ['ない',0,['「そういうことはありません」']],['ときどきある',1,['「たまに、イライラして物を投げたりします」']],['ある',2,['「毎週のように、衣類を破いたり物を壊したりします」']]]),
+I('4-12',4,'ひどい物忘れ','q',3,'f','ひどい物忘れは、ありますか？','talk',FREQ,[
+ ['ない',0,['「年相応で、困るほどではありません」']],['ときどきある',1,['「月に何度か、置き場所や約束を忘れて困ります」']],['ある',2,['「ついさっきのことも覚えていられません」']]]),
+I('4-13',4,'意味もなく独り言や独り笑いをする','q',3,'f','意味もなく独り言や独り笑いをすることは？','talk',FREQ,[
+ ['ない',0,['「ありません」']],['ときどきある',1,['「ときどき、誰もいないのに話しています」']],['ある',2,['「ほぼ一日中、ぶつぶつ言っています」']]]),
+I('4-14',4,'自分勝手に行動する','q',3,'f','自分勝手な行動が目立つことは？','talk',FREQ,[
+ ['ない',0,['「周りに合わせてくれます」']],['ときどきある',1,['「たまに、周りに構わず行動することがあります」']],['ある',2,['「いつも自分の思うままに動いてしまいます」']]]),
+I('4-15',4,'話がまとまらず、会話にならない','q',3,'f','話がまとまらず、会話にならないことは？','talk',FREQ,[
+ ['ない',0,['「会話はちゃんと成り立ちます」']],['ときどきある',1,['「たまに、話が脱線して分からなくなります」']],['ある',2,['「ほとんど会話として成り立ちません」']]]),
+
+I('5-1',5,'薬の内服','q',3,'b','お薬は、ご自分で飲めていますか？','talk','見守り・声かけ・分包など、何らかの介助があれば「一部介助」。',[
+ ['介助されていない',0,['「薬は自分で管理して、ちゃんと飲んどるよ」','「薬は自分で飲んでいます」']],
+ ['一部介助',2,['「飲む時、声をかけてもらうと飲めるんじゃ」','「飲み忘れないよう、分包して声をかけています」']],
+ ['全介助',4,['「薬は渡されたら飲むだけじゃ」','「薬の準備から服用まで、全部私がしています」']]]),
+I('5-2',5,'金銭の管理','q',4,'b','お金の管理（通帳や支払い）は、どうされていますか？','talk','支出入の把握・管理・計算を自分で行っていれば「介助されていない」。何らかの介助があれば「一部介助」。',[
+ ['介助されていない',0,['「通帳も財布も、自分で管理しとるよ」','「お金の管理は本人がしています」']],
+ ['一部介助',2,['「大きい支払いは、手伝ってもらっとるよ」','「普段のお金は本人、大きな支払いは私が管理しています」']],
+ ['全介助',4,['「お金は触らんでいいと言われとる」','「通帳も財布も、全部私が管理しています」']]]),
+I('5-3',5,'日常の意思決定','q',4,'p','今日の夕食や着る服は、ご自分で決められますか？','talk','慣れた日常場面では決められるが、特別な場合は指示や支援が必要なら2。',[
+ ['できる（特別な場合でもできる）',0,['「なんでも自分で決めとるよ。介護サービスも自分で選びたいわ」']],
+ ['特別な場合を除いてできる',1,['「献立は自分で決めるが、難しいことは家族に任せとるよ」']],
+ ['日常的に困難',3,['「どれがええかのう……あんたが決めてくれんか」']],
+ ['できない',5,['（問いかけの意味が分からず、黙ってしまった）']]]),
+I('5-4',5,'集団への不適応','q',3,'f','デイサービスなど、集団の場になじめていますか？','talk',FREQ,[
+ ['ない',0,['「みなさんと楽しく過ごしています」']],['ときどきある',1,['「たまに、他の方とトラブルになって帰りたがります」']],['ある',2,['「毎回のように、輪に入れずトラブルになってしまいます」']]]),
+I('5-5',5,'買い物','q',4,'b','買い物は、お一人でできますか？','talk',SUP,[
+ ['介助されていない',0,['「買い物は自分で行っとる。釣り銭も間違えんよ」','「買い物は一人で行って、支払いもできます」']],
+ ['見守り等',2,['「一緒に来てもらうと、迷わず買えるんじゃ」','「買い忘れがないか、横で確認しています」']],
+ ['一部介助',4,['「欲しい物を選んで、お金は払ってもらうよ」','「品物を選ぶのは本人、支払いは私がしています」']],
+ ['全介助',6,['「買い物は全部、頼んどるよ」','「買い物は全部私が行っています」']]]),
+I('5-6',5,'簡単な調理','q',5,'b','簡単な料理（お湯を沸かす、炒めるなど）はできますか？','talk',SUP,[
+ ['介助されていない',0,['「簡単な料理なら、いつもやっとるよ」','「簡単な調理は一人でできます」']],
+ ['見守り等',2,['「火の消し忘れがあるで、そばで見てもらっとる」','「火の始末が心配で、横で声をかけています」']],
+ ['一部介助',4,['「切るのだけ、やってもらうんじゃ」','「食材を切る、味付けなどを私が手伝っています」']],
+ ['全介助',6,['「台所は、もう私の場所じゃなくなったでな」','「調理は全部私がしています」']]])
+];
+ITEMS.forEach(it=>{if(it.g===4)it.ch.forEach(c=>c.w*=0.7)});
+const BY={};ITEMS.forEach(it=>{BY[it.id]=it;it.wmax=Math.max(...it.ch.map(c=>c.w))});
+
+/* テキストの警告コード（選択の矛盾）より抜粋：[項目A,選択肢No,項目B,選択肢No] */
+const WARN=[['1-3',3,'1-10',1],['1-4',3,'1-8',1],['1-4',3,'1-10',1],['1-5',4,'1-10',1],['1-6',3,'1-7',1],['1-6',3,'1-8',1],['1-6',3,'1-9',1],['1-7',1,'2-1',4],['1-7',3,'1-9',1],['2-1',4,'1-9',1],['1-8',3,'1-9',1],['2-3',3,'2-4',1],['2-3',3,'5-1',1],['3-1',4,'5-3',1],['3-1',4,'5-5',1],['1-3',3,'1-4',1],['1-3',3,'1-8',1],['4-11',3,'5-3',1],['3-5',2,'5-3',1],['5-3',4,'5-5',1],['5-2',1,'3-8',3],['5-2',1,'4-10',3],['5-2',1,'4-11',3],['2-1',4,'1-8',1],['1-10',1,'2-8',3]];
+function warnsFor(map){const out=[];for(const [a,ca,b,cb] of WARN){if(map[a]===ca-1&&map[b]===cb-1)out.push([a,ca,b,cb])}return out}
+
+/* ============================================================
+   介護度の簡易推計
+   ============================================================ */
+const LV=['自立','要支援1','要支援2','要介護1','要介護2','要介護3','要介護4','要介護5'];
+function levelOf(T,mental){
+  if(T<25)return 0; if(T<32)return 1;
+  if(T<50)return mental>=5?3:2;
+  if(T<70)return 4; if(T<90)return 5; if(T<110)return 6; return 7;
+}
+const DOM={1:'p',2:'p',3:'m',4:'m',5:'m'};
+function tally(map,impute){
+  // map: id->choice idx。impute=trueなら未回答を、回答済み項目の平均手間割合で補う
+  const s={p:{w:0,m:0},m:{w:0,m:0}};let aw=0,am=0;
+  for(const it of ITEMS){const v=map[it.id];if(v!==undefined){s[DOM[it.g]].w+=it.ch[v].w;s[DOM[it.g]].m+=it.wmax;aw+=it.ch[v].w;am+=it.wmax}}
+  if(impute&&am===0)return null;
+  const K=4,pri=0.3,gr=(aw+K*pri)/(am+K);
+  const ratio={};for(const d of ['p','m']){ratio[d]=s[d].m>0?(s[d].w+K*pri)/(s[d].m+K):gr}
+  let T=0,mental=0;
+  for(const it of ITEMS){
+    const v=map[it.id];let w;
+    if(v!==undefined)w=it.ch[v].w;else if(impute)w=it.wmax*ratio[DOM[it.g]];else w=0;
+    T+=w;if(it.g===3||it.g===4)mental+=w;
+  }
+  return {T,mental,level:levelOf(T,mental)};
+}
+
+/* ============================================================
+   利用者の生成
+   ============================================================ */
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const R=(a,b)=>a+Math.random()*(b-a);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const DEM=['なし','軽度','中度','重度'];
+const DEM_RANGE=[[0,0.05],[0.22,0.4],[0.5,0.7],[0.8,1]];
+const LIE=[0.03,0.16,0.32,0.5];
+const DEM_HINT=['主治医意見書：認知症の所見は特にありません。','主治医意見書：「物忘れの訴えあり」。','主治医意見書：「認知症の診断あり」。','主治医意見書：「認知症の診断あり」。家族は対応に苦慮している様子。'];
+const FN=[['山田','ふみ'],['佐藤','トミ'],['鈴木','きよ'],['高橋','ハル'],['田中','サチ'],['伊藤','ヨネ'],['渡辺','スミ'],['中村','タケ'],['小林','ミツ'],['加藤','イセ']];
+const MN=[['山本','源三'],['佐々木','正雄'],['木村','勝'],['林','茂'],['斎藤','義男'],['清水','清'],['松本','秀夫'],['井上','孝'],['森','平八'],['岡田','国男']];
+function eraStr(y,m,d){let e;if(y<=1925)e='大正'+(y-1911)+'年';else if(y<=1988)e='昭和'+(y-1925)+'年';else e='平成'+(y-1988)+'年';return e+m+'月'+d+'日'}
+function genTruth(dem,p,c){
+  const prop={};ITEMS.forEach(it=>prop[it.id]=R(0.5,1.25));
+  const mob=1-0.9*p*p;
+  const t={};
+  for(const it of ITEMS){
+    const n=it.ch.length,id=it.id,noise=(Math.random()-0.5)*0.24;let idx;
+    if(id==='1-12'||id==='1-13'){idx=Math.round(clamp(Math.random()*Math.random()*1.1,0,1)*3)}
+    else if(id==='1-1'||id==='1-2'){idx=Math.round(clamp(p*R(0.5,1.1)+noise*0.5,0,1)*2)}
+    else if(id==='2-12'){const v=p+noise;idx=v<0.35?0:v<0.7?1:2}
+    else if(it.g===1||it.g===2){idx=Math.round(clamp(p+noise,0,1)*(n-1))}
+    else if(id==='3-1'){const v=c+noise*0.35;idx=v<0.25?0:v<0.55?1:v<0.85?2:3}
+    else if(it.g===3&&n===2){const th={'3-2':0.5,'3-3':0.72,'3-4':0.36,'3-5':0.88,'3-6':0.56,'3-7':0.66}[id];idx=(c+noise*0.5>th)?1:0}
+    else if(id==='3-8'||id==='3-9'||(it.g===4)){let v=c*prop[id]+noise*0.5;if(['3-8','3-9','4-8','4-9'].includes(id))v*=mob;idx=v<0.25?0:v<0.55?1:2}
+    else if(id==='5-3'){const v=c*0.85+p*0.15+noise*0.3;idx=v<0.2?0:v<0.5?1:v<0.8?2:3}
+    else if(id==='5-4'){const v=c*prop[id]+noise*0.5;idx=v<0.25?0:v<0.55?1:2}
+    else{const v=0.25*(c+p)+0.5*Math.max(c,p)+noise*0.5;idx=clamp(Math.round(v*(n-1)*1.2),0,n-1)}
+    t[id]=clamp(idx,0,n-1);
+  }
+  return t;
+}
+const LOOKS={
+  male:['ハゲ','白ひげ','角刈り','七三分け','丸眼鏡','ニット帽'],
+  female:['おかっぱ','お団子','くるくるパーマ','三つ編み','丸眼鏡','ニット帽']
+};
+/* 性格：add=うそ率の上乗せ、mul=認知症によるうそ率の倍率、dir=うその方向(-1軽く言う/1重く言う/0でたらめ) */
+const PER={
+  honest:{n:'正直',mul:0.2,add:0,dir:null,d:'ありのままを話す',tell:['（まっすぐ目を見て答えた）','（少し考えてから、ゆっくり正確に答えた）']},
+  liar:{n:'嘘つき',mul:1.5,add:0.35,dir:null,d:'平気で事実と違うことを言う',tell:['（やけにすらすらと答えた）','（聞いていないことまで付け足した）']},
+  rough:{n:'適当',mul:1,add:0.25,dir:0,d:'深く考えずに答える',tell:['（テレビを見ながら答えた）','（「まあ、そんな感じ」と付け加えた）']},
+  proud:{n:'見栄っ張り',mul:1,add:0.3,dir:-1,d:'実際よりできると言いがち',tell:['（胸を張って答えた）','（「まだまだ大丈夫」と強調した）']},
+  worry:{n:'心配性',mul:1,add:0.3,dir:1,d:'実際より大変だと言いがち',tell:['（不安そうに眉を寄せた）','（「本当に心配で…」と付け加えた）']}
+};
+/* 部屋の小物：介護度に応じた本物の手がかりと、性格による紛らわしい物 */
+const BY_LEVEL=[['盆栽','散歩の靴'],['散歩の靴','手すり'],['手すり','杖'],['手すり','お薬カレンダー'],['歩行器','お薬カレンダー'],['歩行器','ポータブルトイレ'],['ポータブルトイレ','おむつ'],['おむつ','吸引器']];
+const HEALTHY=['ダンベル','ゴルフバッグ','表彰状'],CARE=['車いす','おむつ','ポータブルトイレ','歩行器'];
+function pickItems(level,aid,people){
+  const out=BY_LEVEL[level].map(n=>({n,fake:''}));
+  const used=new Set(out.map(o=>o.n));
+  if(aid==='wheel')used.add('車いす');
+  people.forEach(([who,k])=>{
+    let pool=null,why='';
+    if(k==='proud'){pool=HEALTHY;why='見栄で飾っている'}
+    else if(k==='worry'){pool=CARE;why='念のため用意しただけで未使用'}
+    else if(k==='liar'){pool=level>=4?HEALTHY:CARE;why='話を合わせるための見せかけ'}
+    else if(k==='rough'){pool=HEALTHY.concat(CARE);why='片付けていないだけ'}
+    if(!pool)return;
+    const c=pool.filter(n=>!used.has(n));if(!c.length)return;
+    const n=rnd(c);used.add(n);out.push({n,fake:who+'：'+why});
+  });
+  return out.sort(()=>Math.random()-0.5);
+}
+function newProfile(){
+  const dem=Math.floor(Math.random()*4);
+  const female=Math.random()<0.62;
+  const [sei,mei]=rnd(female?FN:MN);
+  const age=72+Math.floor(Math.random()*25);
+  const now=new Date(),by=now.getFullYear()-age,bm=1+Math.floor(Math.random()*12),bd=1+Math.floor(Math.random()*28);
+  const wy=by+rnd([-5,-4,-3,3,4,5]),wm=((bm+Math.floor(Math.random()*5)+1)%12)+1;
+  const rel=rnd(['娘','息子',female?'夫':'妻']);
+  const look=rnd(LOOKS[female?'female':'male']);
+  const per=rnd(Object.keys(PER)),fper=rnd(Object.keys(PER));
+  const month=now.getMonth()+1;
+  const season=month>=3&&month<=5?0:month<=8&&month>=6?1:month>=9&&month<=11?2:3;
+  let truth,tt,tries=0;const p0=Math.pow(Math.random(),1.8),c0=R(...DEM_RANGE[dem]);
+  do{truth=genTruth(dem,p0,c0);tries++}while(warnsFor(truth).length&&tries<80);
+  tt=tally(truth,false);
+  const bed=truth['1-4']===2&&truth['1-5']>=2;
+  const aid=truth['1-7']===2?'wheel':truth['1-7']===1?(p0>0.55?'walker':'cane'):'none';
+  return {dem,female,name:sei+' '+mei,sei,mei,age,birth:eraStr(by,bm,bd),wrong:eraStr(wy,wm,1+Math.floor(Math.random()*28)),rel,
+    live:rnd(rel==='夫'||rel==='妻'?['夫婦のみ','子ども世帯と同居']:['独居','子ども世帯と同居']),look,per,fper,items:pickItems(tt.level,aid,[['本人',per],['家族',fper]]),season,truth,total:tt,bed,aid,
+    skin:rnd(['#f3c9a0','#efc29a','#f6d3b0']),hair:rnd(['#dcdcdc','#f2f2f2','#c8c8cc']),cloth:rnd(['#6aa0d8','#d86a8a','#7bb369','#e0a040','#9a7bd0']),
+    date:now};
+}
+
+/* ============================================================
+   ゲーム状態
+   ============================================================ */
+const $=s=>document.querySelector(s);
+const TOTAL=60;
+let G=null,P={t:0,anim:null,talking:false,famTalk:false,mood:'normal',moodUntil:0,bub:''};
+
+function fill(s,pr){
+  const seasons=['春','夏','秋','冬'],det=['桜が咲く頃ですな。','蒸し暑うなってきましたな。','紅葉がきれいな頃ですな。','寒うて、こたつが恋しいですな。'];
+  const wrongS=seasons[(pr.season+2)%4];
+  const pre=rnd(['テレビを見て','お茶を飲んで','洗濯物をたたんで',['庭の桜を眺めて','庭の朝顔に水をやって','庭の紅葉を眺めて','こたつでみかんを食べて'][pr.season]]);
+  return s.replace(/\{F\}/g,pr.rel).replace(/\{NAME\}/g,pr.name).replace(/\{AGE\}/g,pr.age).replace(/\{BIRTH\}/g,pr.birth).replace(/\{WRONG\}/g,pr.wrong)
+    .replace(/\{PRE\}/g,pre).replace(/\{SEASON\}/g,seasons[pr.season]).replace(/\{SEASONDETAIL\}/g,det[pr.season]).replace(/\{WRONGSEASON\}/g,wrongS);
+}
+const TELL_P=['（目が泳いでいる）','（話しながら、ちらりと{F}の顔色をうかがった）','（{F}が横で首をかしげている）','（声が少し上ずっている）','（{F}が小さくため息をついた）'];
+const TELL_F=['（{F}は目をそらしながら答えた）','（{F}の言葉尻が少し小さくなった）','（{F}は本人の様子を気にしている）'];
+const TELL_A=['（動作のあと、少し息を切らしている）','（{F}が小声で「今日は調子がいいんです」と言った）','（{F}が一瞬、手を出しかけて引っ込めた）'];
+
+function newGame(){
+  const pr=newProfile();
+  G={pr,elapsed:0,checked:{},asked:{},checkedLie:{},cur:null,opts:[],over:false,lieAsked:0,log:[],started:false,endArm:false};
+  P={t:0,anim:null,talking:false,famTalk:false,mood:'normal',moodUntil:0,bub:''};
+}
+
+/* ---- 質問の選出 ---- */
+function pickOptions(){
+  const remain=TOTAL-G.elapsed;
+  const pool=ITEMS.filter(it=>it.c<=remain&&(!G.cur||G.cur.item.id!==it.id)).map(it=>{
+    const w=G.checked[it.id]!==undefined?0.2:G.asked[it.id]?0.7:1;return {it,w}});
+  const out=[];
+  while(out.length<4&&pool.length){
+    const sum=pool.reduce((a,b)=>a+b.w,0);let r=Math.random()*sum,k=0;
+    for(;k<pool.length;k++){r-=pool[k].w;if(r<=0)break}
+    k=Math.min(k,pool.length-1);out.push(pool[k].it);pool.splice(k,1);
+  }
+  return out;
+}
+function renderOptions(){
+  const box=$('#opts');box.innerHTML='';
+  if(G.over){
+    const b=document.createElement('button');b.className='big';b.textContent='⏰ 時間です。調査票を提出して判定へ ▶';b.onclick=finish;box.appendChild(b);return;
+  }
+  G.opts.forEach(it=>{
+    const b=document.createElement('button');b.className='choice'+(it.t==='a'?' act':'');
+    const re=G.checked[it.id]!==undefined?'<span class="tag">記入済・再確認</span>':G.asked[it.id]?'<span class="tag">再質問</span>':'';
+    const txt=it.t==='a'?it.q:'「'+it.q+'」';
+    b.innerHTML='<span class="k">'+(it.t==='a'?'🚶':'💬')+'</span><span class="tx"></span><span class="cost">⏱'+it.c+'分</span>';
+    const tx=b.querySelector('.tx');tx.textContent=txt;if(re)tx.insertAdjacentHTML('beforeend',re);
+    b.setAttribute('aria-label',(it.t==='a'?'動作指示：':'質問：')+it.q+'、'+it.c+'分');
+    b.onclick=()=>ask(it);box.appendChild(b);
+  });
+}
+
+/* ---- 返答の生成 ---- */
+function ask(it){
+  if(G.over)return;
+  G.endArm=false;$('#btn-end').textContent='⏹ 調査を終えて判定';
+  const truth=G.pr.truth[it.id];
+  const spk=it.w==='b'?(Math.random()<0.5?'p':'f'):it.w;
+  const per=PER[spk==='f'?G.pr.fper:G.pr.per];
+  let rate=LIE[G.pr.dem]*per.mul;if(spk==='f')rate*=0.4;
+  rate+=per.add;if(it.t==='a')rate*=0.35;
+  let lie=Math.random()<Math.min(0.85,rate);let idx=truth;
+  if(lie){
+    const n=it.ch.length;
+    // 性格で方向が決まらない場合は、8割が「軽く言う」
+    const dir=per.dir===null?(Math.random()<0.8?-1:1):per.dir;
+    let cands=[];
+    for(let i=0;i<n;i++)if(i!==truth&&(dir===0||(dir<0?i<truth:i>truth)))cands.push(i);
+    if(!cands.length&&per.dir===null)for(let i=0;i<n;i++)if(i!==truth)cands.push(i);
+    if(!cands.length)lie=false;
+    else{
+      const near=cands.filter(i=>Math.abs(i-truth)===1);
+      idx=(dir!==0&&near.length&&Math.random()<0.65)?rnd(near):rnd(cands);
+    }
+  }
+  const ch=it.ch[idx];let main;
+  if(it.w==='b')main=ch.r[spk==='f'?1:0];else main=rnd(ch.r);
+  if(spk==='f'){const me={'夫':'わしが','息子':'僕が'}[G.pr.rel];if(me)main=main.replace(/私が/g,me)}
+  let tell='';
+  const tp=it.t==='a'?TELL_A:spk==='f'?TELL_F:TELL_P;
+  if((lie&&Math.random()<0.6)||(!lie&&Math.random()<0.06))tell=rnd(tp);
+  // 性格のクセ（正誤に関係なく時々出る）
+  if(!tell&&it.t==='q'&&Math.random()<0.3)tell=rnd(per.tell);
+  main=fill(main,G.pr);tell=fill(tell,G.pr);
+  G.elapsed+=it.c;G.asked[it.id]=(G.asked[it.id]||0)+1;if(lie)G.lieAsked++;
+  G.cur={item:it,idx,lie,spk,main,tell,done:false};
+  G.log.push({id:it.id,idx,lie,spk,main,tell,checked:false,n:G.log.length});
+  // 演出
+  P.bub='';
+  if(it.t==='a'){const r=it.ch.length>1?idx/(it.ch.length-1):0;P.anim={type:it.an,outcome:r===0?0:r>=1?2:1,t0:P.t,dur:18};}
+  else P.anim=null;
+  P.mood=(it.g===3&&idx>0)?'think':'normal';P.moodUntil=0;
+  updateHUD(false);
+  G.opts=pickOptions();if(TOTAL-G.elapsed<2||!G.opts.length)G.over=true;
+  renderOptions();
+  typeReply();
+}
+let typer=null;
+function typeReply(){
+  const c=G.cur,it=c.item;clearInterval(typer);
+  const who=c.spk==='f'?'家族（'+G.pr.rel+'）':G.pr.sei+'さん'+(it.t==='a'?'（動作を確認）':'');
+  $('#who').textContent=(c.spk==='f'?{'娘':'👩 ','息子':'👨 ','夫':'👴 ','妻':'👵 '}[G.pr.rel]:G.pr.female?'👵 ':'👴 ')+who;
+  const full=c.main+(c.tell?'\n'+c.tell:'');let i=0;
+  const el=$('#txt');el.textContent='';
+  P.talking=c.spk==='p'&&it.t==='q';P.famTalk=c.spk==='f';
+  const done=()=>{
+    clearInterval(typer);typer=null;P.talking=false;P.famTalk=false;
+    el.textContent='';el.appendChild(document.createTextNode(c.main));
+    if(c.tell){const s=document.createElement('span');s.className='tell';s.textContent=c.tell;el.appendChild(s)}
+    const b=document.createElement('button');b.className='chk'+(G.checked[it.id]===c.idx&&c.done?' done':'');
+    b.textContent=c.done?'✔記入':'チェック';b.id='chk';
+    b.setAttribute('aria-label',c.done?'記入済み':'この返答を調査票に記入する');
+    b.onclick=e=>{e.stopPropagation();onCheck()};
+    el.appendChild(b);
+    el.dataset.done='1';
+  };
+  el.dataset.done='';
+  typer=setInterval(()=>{i+=1;if(i>=full.length){done();return}
+    const m=full.slice(0,i);const k=m.indexOf('\n');
+    el.textContent=k<0?m:m.replace('\n','　');},28);
+  G.skip=done;
+}
+
+function onCheck(){
+  const c=G.cur;if(!c||c.done)return;
+  const it=c.item;c.done=true;
+  G.checked[it.id]=c.idx;G.checkedLie[it.id]=c.lie;
+  G.log[G.log.length-1].checked=true;
+  const btn=$('#chk');if(btn){btn.className='chk done';btn.textContent='✔記入'}
+  P.mood='smile';P.moodUntil=P.t+14;
+  updateHUD(true);
+  toast('📝 '+it.id+' '+it.n+'：'+(c.idx+1)+'.'+it.ch[c.idx].l);
+  const w=warnsFor(G.checked);
+  if(w.length){const [a,ca,b,cb]=w[0];setTimeout(()=>toast('⚠ 警告コード：「'+BY[a].id+' '+BY[a].n+'」が「'+ca+'.'+BY[a].ch[ca-1].l+'」なのに、「'+BY[b].id+' '+BY[b].n+'」が「'+cb+'.'+BY[b].ch[cb-1].l+'」。選択に矛盾がないか再確認を。',true),1700)}
+}
+
+/* ---- HUD ---- */
+let lastLv=null;
+function updateHUD(bump){
+  const rem=TOTAL-G.elapsed,mins=10*60+G.elapsed;
+  $('#clk').textContent=String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
+  $('#rem').textContent=rem;
+  const bar=$('#tbar');bar.style.width=(rem/TOTAL*100)+'%';bar.style.background=rem<=15?'#c8423a':rem<=30?'#e0a040':'#3f8f5a';
+  const e=tally(G.checked,true);const v=$('#lvl');
+  $('#meter').innerHTML=LV.map((_,i)=>'<b'+(e&&i<=e.level?' class="on"':'')+'></b>').join('');
+  const txt=e?LV[e.level]:'―';
+  if(txt!==v.textContent){v.textContent=txt;if(bump&&e){v.classList.remove('bump');void v.offsetWidth;v.classList.add('bump')}}
+  v.setAttribute('aria-label','想定介護度 '+(e?LV[e.level]:'未判定'));
+}
+let tt=null;
+function toast(msg,warn){
+  const t=$('#toast');t.textContent=msg;t.className='toast show'+(warn?' warn':'');
+  clearTimeout(tt);tt=setTimeout(()=>t.className='toast',warn?5200:2200);
+}
+
+/* ---- モーダル（調査票・メモ） ---- */
+let mtab='form';
+function openModal(tab){mtab=tab||mtab;$('#modal').hidden=false;renderModal()}
+function renderModal(){
+  $('#mtabs').innerHTML='';
+  [['form','📋 調査票'],['log','💬 会話メモ'],['info','👤 利用者情報']].forEach(([k,l])=>{const b=document.createElement('button');b.className='tab'+(mtab===k?' on':'');b.textContent=l;b.onclick=()=>{mtab=k;renderModal()};$('#mtabs').appendChild(b)});
+  const body=$('#mbody');const pr=G.pr;
+  if(mtab==='info'){body.innerHTML=infoHTML();return}
+  if(mtab==='log'){
+    if(!G.log.length){body.innerHTML='<p class="note">まだ聞き取りをしていません。</p>';return}
+    body.innerHTML=G.log.slice().reverse().map(l=>{const it=BY[l.id];return '<div class="log'+(l.checked?' ok':'')+'"><b>'+it.id+' '+it.n+(l.checked?'　✔記入':'')+'</b>'+esc(l.main)+(l.tell?'<br><span class="un">'+esc(l.tell)+'</span>':'')+'</div>'}).join('');
+    return;
+  }
+  const done=Object.keys(G.checked).length;
+  let h='<p class="note">記入済み <b>'+done+'</b> / '+ITEMS.length+' 項目。未記入の項目は、調べた項目の傾向から補って予想されます。</p>';
+  for(let g=1;g<=5;g++){
+    h+='<h3>'+GN[g]+'</h3><table class="f">';
+    ITEMS.filter(i=>i.g===g).forEach(it=>{const v=G.checked[it.id];h+='<tr><td>'+it.id+'</td><td>'+it.n+'</td><td>'+(v!==undefined?(v+1)+'.'+it.ch[v].l:'<span class="un">未記入</span>')+'</td></tr>'});
+    h+='</table>';
+  }
+  body.innerHTML=h;
+}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function closeModal(){$('#modal').hidden=true;if(G&&!G.started)startTimer()}
+$('#mx').onclick=closeModal;
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden)closeModal()});
+
+/* ---- 開始・終了 ---- */
+function show(id){['s-start','s-game','s-result'].forEach(s=>$('#'+s).hidden=s!==id);window.scrollTo(0,0)}
+function infoHTML(){
+  const pr=G.pr;
+  return '<div class="card"><dl><dt>調査対象者</dt><dd>'+pr.name+' さん（'+pr.age+'歳・'+(pr.female?'女性':'男性')+'）</dd><dt>住まい</dt><dd>自宅（'+pr.live+'）</dd><dt>付き添い</dt><dd>'+pr.rel+'さんが同席</dd><dt>生年月日</dt><dd>'+pr.birth+'</dd><dt>かかりつけ医</dt><dd>'+DEM_HINT[pr.dem]+'</dd></dl></div><p>居間に通されました。利用者の隣に家族が座っています。<br>これから<b>60分</b>で、基本調査の項目を聞き取ります。</p>';
+}
+function briefing(){
+  const pr=G.pr;
+  $('#modal').hidden=false;
+  $('#mtabs').innerHTML='<span class="tab on">🏠 本日の調査対象者（概況調査）</span>';
+  $('#mbody').innerHTML=infoHTML()+'<button class="big" id="go">🕐 調査スタート</button>';
+  $('#go').onclick=()=>{$('#modal').hidden=true;startTimer()};
+}
+function startTimer(){
+  if(G.started)return;G.started=true;
+  G.opts=pickOptions();renderOptions();updateHUD(false);
+  $('#who').textContent=(G.pr.female?'👵 ':'👴 ')+G.pr.sei+'さん';
+  $('#txt').textContent='「'+G.pr.rel+'と一緒に待っていましたよ。今日はよろしくお願いしますなぁ」';
+  G.cur=null;
+}
+function begin(){
+  newGame();show('s-game');
+  $('#clk').textContent='10:00';$('#rem').textContent=TOTAL;$('#lvl').textContent='―';$('#tbar').style.width='100%';
+  $('#opts').innerHTML='';$('#meter').innerHTML=LV.map(()=>'<b></b>').join('');
+  $('#who').textContent='';$('#txt').textContent='';
+  $('#season').textContent=['🌸春','🌻夏','🍁秋','❄️冬'][G.pr.season];
+  briefing();frame();
+}
+$('#btn-visit').onclick=begin;
+$('#btn-form').onclick=()=>openModal('form');
+$('#btn-end').onclick=()=>{
+  if(!G.started)return;
+  if(!G.endArm){G.endArm=true;$('#btn-end').textContent='もう一度押すと提出します';setTimeout(()=>{if(G&&G.endArm){G.endArm=false;$('#btn-end').textContent='⏹ 調査を終えて判定'}},3500);return}
+  finish();
+};
+$('#dlg').onclick=()=>{if(typer&&G.skip)G.skip()};
+
+/* ---- 通算成績（ブラウザに保存。保存できない環境では開いている間だけ保持） ---- */
+const KEY='chosain-career-v1';
+const REWARD=[4000,2000,1000];
+const TITLES=['見習い調査員','新人調査員','駆け出し調査員','一人前の調査員','中堅調査員','ベテラン調査員','主任調査員','エキスパート調査員','名人調査員','伝説の認定調査員'];
+const NEED=[0,8,18,30,45,65,90,120,160,210]; /* ★ごとに必要な経験値 */
+const newCareer=()=>({n:0,hit:0,yen:0,xp:0});
+let CAREER=newCareer();
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v.n==='number')CAREER=v}catch(e){}
+function saveCareer(){try{localStorage.setItem(KEY,JSON.stringify(CAREER))}catch(e){}}
+function careerHTML(diff,pts,penalty,pay,counted){
+  let star=1;NEED.forEach((x,i)=>{if(CAREER.xp>=x)star=i+1});
+  const rate=CAREER.n?Math.round(CAREER.hit/CAREER.n*100):0;
+  const next=star<10?'次の★まで経験値 '+(NEED[star]-CAREER.xp):'最高レベルです';
+  const yen=v=>v.toLocaleString('ja-JP')+'円';
+  const gap=!counted?'記入なし':diff===0?'一致':diff>=3?'3段階以上のずれ':diff+'段階のずれ';
+  const row=(a,b)=>'<div><span>'+a+'</span><b>'+b+'</b></div>';
+  return '<div class="panel" style="text-align:center"><div style="font-size:22px;color:#e09b1a;letter-spacing:2px" aria-label="調査員レベル'+star+'">'+'★'.repeat(star)+'<span style="color:#d8cdb0">'+'★'.repeat(10-star)+'</span></div><div style="font-weight:800;font-size:17px">'+TITLES[star-1]+'</div><div class="note">'+next+'</div></div>'
+    +'<div class="panel"><div class="stats">'+row('調査件数',CAREER.n+'件')+row('正答率',rate+'%')+row('今回の判定',gap)+row('今回の報酬',yen(pay))+row('通算報酬',yen(CAREER.yen))+row('だまされ減点','−'+penalty+'点')+'</div>'+(counted?'':'<p class="note">1項目も記入していない調査は、件数にも報酬にも数えません。</p>')+'</div>';
+}
+
+/* ---- 結果 ---- */
+function finish(){
+  if(G.finished)return;G.finished=true;
+  clearInterval(typer);typer=null;$('#modal').hidden=true;
+  const pr=G.pr,tr=pr.total;
+  const est=tally(G.checked,true),el=est?est.level:0;
+  const diff=Math.abs(el-tr.level);
+  const ids=Object.keys(G.checked);
+  let ok=0,fooled=0;ids.forEach(id=>{if(G.checked[id]===pr.truth[id])ok++;else fooled++});
+  const acc=ids.length?ok/ids.length:0;
+  const base=(diff===0?60:diff===1?40:diff===2?20:0)+Math.round(acc*30)+Math.min(10,Math.round(ids.length*0.7));
+  const penalty=fooled*3,counted=ids.length>0;
+  const pts=counted?Math.max(0,base-penalty):0;
+  const pay=counted?(REWARD[diff]||0):0;
+  if(counted){CAREER.n++;if(diff===0)CAREER.hit++;CAREER.yen+=pay;CAREER.xp+=Math.round(pts/10);saveCareer()}
+  const rk=pts>=90?'S':pts>=75?'A':pts>=55?'B':pts>=35?'C':'D';
+  const cm={S:'お見事！ベテラン認定調査員です。',A:'とても良い調査でした。',B:'まずまず。矛盾のチェックを意識してみましょう。',C:'うその返答にだまされがち。手がかりと動作確認を活用しましょう。',D:'時間配分と聞き取りの順序を見直してみましょう。'}[rk];
+  const s=$('#s-result');
+  let h='<div class="rank"><div class="rk">'+rk+'</div><div class="pt">'+pts+' / 100点　'+cm+'</div></div>';
+  h+=careerHTML(diff,pts,penalty,pay,counted);
+  h+='<div class="vs"><div class="'+(diff===0?'good':'bad')+'"><small>あなたの予想</small><strong>'+LV[el]+'</strong></div><div><small>正解の介護度（簡易推計）</small><strong>'+LV[tr.level]+'</strong></div></div>';
+  h+='<div class="panel"><div class="stats"><div><span>🧑 対象者</span><b>'+pr.name+'さん '+pr.age+'歳</b></div><div><span>🧠 認知症度</span><b>'+DEM[pr.dem]+'</b></div><div><span>⏱ 基準時間(推計)</span><b>約'+Math.round(tr.T)+'分</b></div><div><span>🕐 使った時間</span><b>'+G.elapsed+'分</b></div><div><span>📝 記入項目</span><b>'+ids.length+' / '+ITEMS.length+'</b></div><div><span>✅ 正しい記入</span><b>'+ok+'件</b></div><div><span>🎭 うその返答</span><b>'+G.lieAsked+'回</b></div><div><span>❌ だまされた記入</span><b>'+Object.keys(G.checkedLie).filter(id=>G.checked[id]!==pr.truth[id]).length+'件</b></div></div></div>';
+  h+='<div class="panel"><h2>性格の正体</h2>'+[['本人',PER[pr.per]],['家族（'+pr.rel+'）',PER[pr.fper]]].map(x=>'<div><b>'+x[0]+'</b>：'+x[1].n+'（'+x[1].d+'）</div>').join('')+'</div>';
+  h+='<div class="panel"><h2>部屋の小物の正体</h2>'+pr.items.map(o=>'<div><b>'+o.n+'</b>：'+(o.fake?'紛らわしい物（'+o.fake+'）':'本物の手がかり')+'</div>').join('')+'</div>';
+  h+='<div class="panel"><h2>答え合わせ</h2><p class="note">青字の解説は、認定調査員テキストの選択基準の要点です（間違えた項目のみ）。</p>';
+  for(let g=1;g<=5;g++){
+    h+='<h3 style="margin:10px 0 4px;font-size:13px">'+GN[g]+'</h3><table class="rt"><tr><th>項目</th><th>あなたの記入</th><th>正解</th></tr>';
+    ITEMS.filter(i=>i.g===g).forEach(it=>{
+      const v=G.checked[it.id],t=pr.truth[it.id];const cls=v===undefined?'':v===t?'ok':'ng';
+      h+='<tr class="'+cls+'"><td>'+it.id+' '+it.n+'</td><td>'+(v===undefined?'<span class="un">―</span>':'<span class="m '+(v===t?'ok':'ng')+'">'+(v===t?'○':'✕')+'</span> '+(v+1)+'.'+it.ch[v].l)+'</td><td>'+(t+1)+'.'+it.ch[t].l+'</td></tr>';
+      if(cls==='ng')h+='<tr class="ng"><td colspan="3" class="tip">📖 '+it.s+'</td></tr>';
+    });
+    h+='</table>';
+  }
+  h+='</div><p class="note">※介護度は、項目ごとの手間の合計時間から求める簡易モデルです。実際の一次判定は樹形モデルを用い、二次判定で特記事項等も加味されます。</p>';
+  h+='<button class="big" id="again">🔁 次の利用者に訪問</button><button class="big alt" id="totitle">タイトルに戻る</button>';
+  s.innerHTML=h;show('s-result');$('#again').onclick=begin;
+  $('#totitle').onclick=()=>show('s-start');
+}
+
+/* ============================================================
+   ドット絵
+   ============================================================ */
+const CV=$('#cv'),cx=CV.getContext('2d');
+const PX=8,GW=40,GH=34;CV.width=GW*PX;CV.height=GH*PX;
+function rc(x,y,w,h,c){cx.fillStyle=c;cx.fillRect(Math.round(x*PX),Math.round(y*PX),Math.max(1,Math.round(w*PX)),Math.max(1,Math.round(h*PX)))}
+const ICON={arms:'💪',bend:'🦵',roll:'🛏️',rise:'🛏️',sit:'🪑',stand:'🦵',walk:'🚶',oneleg:'🦩',look:'👀',ear:'👂',drink:'🍵',dress:'👕'};
+function room(){
+  rc(0,0,GW,27,'#f1dfc0');
+  for(let x=0;x<GW;x+=4)rc(x,0,2,26,'#ecd8b4');
+  rc(0,26,GW,1,'#9b7447');rc(0,27,GW,7,'#c99a5e');
+  for(let y=28;y<GH;y+=2)rc(0,y,GW,0.25,'#b3844c');
+  // 窓
+  rc(3,3,10,9,'#7a5a3a');rc(4,4,8,7,'#bfe6ff');rc(7.6,4,0.8,7,'#7a5a3a');rc(4,7.2,8,0.8,'#7a5a3a');
+  rc(5,5,2,1,'#fff');rc(9,6,2,1,'#fff');
+  // 額
+  rc(28,4,8,6,'#7a5a3a');rc(29,5,6,4,'#e8f0c8');rc(30,7,4,2,'#8fbf7f');rc(31,5.5,1.5,1.5,'#f4c542');
+  // 時計
+  rc(16,2,5,5,'#7a5a3a');rc(17,3,3,3,'#fff');rc(18.2,3.4,0.6,1.4,'#333');rc(18.2,4.6,1.2,0.5,'#333');
+}
+function drawHead(hx,hy,mood,talk,blink){
+  const pr=G.pr,sk=pr.skin,hc=pr.hair;
+  rc(hx+3,hy+9.5,4,1.8,sk);
+  rc(hx+1,hy,8,10,sk);rc(hx,hy+1,10,8,sk);
+  const L=pr.look,f=pr.female;
+  const base=()=>{rc(hx+1,hy-1,8,2.5,hc);rc(hx,hy,1,f?8:5,hc);rc(hx+9,hy,1,f?8:5,hc)};
+  if(L==='ハゲ'){rc(hx-0.5,hy+3,1.5,4,hc);rc(hx+9,hy+3,1.5,4,hc);rc(hx+2.5,hy+0.3,3,0.8,'#fff8e8')}
+  else if(L==='おかっぱ'){rc(hx,hy-1.5,10,4,hc);rc(hx-1,hy,2,9.5,hc);rc(hx+9,hy,2,9.5,hc)}
+  else if(L==='お団子'){base();rc(hx+3,hy-2.5,4,2,hc);rc(hx+4,hy-1,2,0.4,'#c0392b')}
+  else if(L==='くるくるパーマ'){base();for(let i=-1;i<10;i+=2)rc(hx+i,hy-2+(i%4?0.6:0),2.2,2.2,hc);for(let j=1;j<8;j+=2){rc(hx-1.3,hy+j,2,1.6,hc);rc(hx+9.3,hy+j,2,1.6,hc)}}
+  else if(L==='三つ編み'){base();for(let j=0;j<6;j++){const o=j%2*0.5;rc(hx-1.5+o,hy+5+j*1.3,2,1.3,hc);rc(hx+9-o,hy+5+j*1.3,2,1.3,hc)}rc(hx-1.3,hy+12.8,2,0.8,'#d0455a');rc(hx+9,hy+12.8,2,0.8,'#d0455a')}
+  else if(L==='角刈り'){rc(hx,hy-2,10,3.8,'#8d8d93');rc(hx,hy+1,0.8,3,'#8d8d93');rc(hx+9.2,hy+1,0.8,3,'#8d8d93')}
+  else if(L==='七三分け'){rc(hx,hy-1.5,10,3,'#77706a');rc(hx+2.8,hy-1.5,0.5,2.5,sk);rc(hx+3.3,hy+1.5,5.7,0.8,'#77706a');rc(hx,hy,1,5,'#77706a');rc(hx+9,hy,1,5,'#77706a')}
+  else if(L==='ニット帽'){if(f){rc(hx-0.5,hy+2,1.5,6,hc);rc(hx+9,hy+2,1.5,6,hc)}rc(hx,hy-1.5,10,3,'#b5483f');rc(hx-0.3,hy+1.5,10.6,1.2,'#8f342d');rc(hx+4,hy-2.8,2,1.5,'#fff')}
+  else base();
+  if(L==='白ひげ'){rc(hx+1,hy+7,8,3,'#fff');rc(hx+2.5,hy+10,5,1.5,'#fff');rc(hx+2.5,hy+6.4,5,0.9,'#fff')}
+  rc(hx+2,hy+3,2,0.5,'#999');rc(hx+6,hy+3,2,0.5,'#999');
+  if(blink){rc(hx+2,hy+4.6,1.2,0.4,'#222');rc(hx+7,hy+4.6,1.2,0.4,'#222')}else{rc(hx+2,hy+4,1,1,'#222');rc(hx+7,hy+4,1,1,'#222')}
+  if(L==='丸眼鏡'){const f='#333';rc(hx+1,hy+3.4,3,0.4,f);rc(hx+1,hy+5.6,3,0.4,f);rc(hx+1,hy+3.4,0.4,2.6,f);rc(hx+3.6,hy+3.4,0.4,2.6,f);
+    rc(hx+6,hy+3.4,3,0.4,f);rc(hx+6,hy+5.6,3,0.4,f);rc(hx+6,hy+3.4,0.4,2.6,f);rc(hx+8.6,hy+3.4,0.4,2.6,f);rc(hx+4,hy+4,2,0.4,f)}
+  rc(hx+1,hy+6,2,1,'#f2a99a');rc(hx+7,hy+6,2,1,'#f2a99a');
+  if(talk)rc(hx+4,hy+7,2,1.6,'#7a1f1f');
+  else if(mood==='smile'){rc(hx+3,hy+7,1,0.6,'#a33');rc(hx+6,hy+7,1,0.6,'#a33');rc(hx+4,hy+7.6,2,0.6,'#a33')}
+  else if(mood==='think'){rc(hx+4,hy+7.6,2,0.5,'#a33');rc(hx+9,hy+2,1,2,'#7ec8ff');rc(hx+4,hy+2.2,3,0.3,'#999')}
+  else rc(hx+4,hy+7.5,2,0.6,'#a33');
+}
+function pose(){
+  const o={dx:0,dy:0,stand:false,arms:-1,lift:0,sweat:false,bub:''};
+  const a=P.anim;if(!a)return o;
+  const pr=(P.t-a.t0)/a.dur;if(pr>=1){P.anim=null;return o}
+  const out=a.outcome,env=Math.sin(pr*Math.PI),plat=Math.min(1,env*3);
+  const mark=['✨','💦','❌'][out];o.bub=(ICON[a.type]||'')+mark;
+  switch(a.type){
+    case 'arms':o.arms=out===0?2:out===1?1:0;break;
+    case 'stand':o.stand=out<2||pr<0.5;o.dy=-(out===2?1:3)*plat;if(out===1)o.dx=Math.sin(pr*24)*0.5;break;
+    case 'oneleg':o.stand=true;o.dy=-3*plat;o.lift=(out===0?3:out===1?1.5:0)*plat;if(out===1)o.dx=Math.sin(pr*30)*0.7;break;
+    case 'walk':o.stand=true;o.dy=-3*plat;o.dx=out===2?0:Math.sin(pr*Math.PI*2)*(out===1?4:6);break;
+    default:o.dy=out===0?-1*env:out===1?0:0.5*env;if(out===1)o.dx=Math.sin(pr*26)*0.5;
+  }
+  o.sweat=out>0;return o;
+}
+function drawItem(n,x,y){
+  const r=(a,b,w,h,c)=>rc(x+a,y+b,w,h,c);
+  switch(n){
+    case '盆栽':r(2,5,4,2,'#8a4b32');r(3.6,3,0.8,2,'#5b3f24');r(1,1.5,3,2,'#3f7d45');r(3.5,0,3,2.5,'#4f9455');break;
+    case '散歩の靴':r(0,4,3,2,'#2f6fb0');r(0,6,4,0.8,'#fff');r(4,4,2.5,2,'#2f6fb0');r(4,6,3,0.8,'#fff');break;
+    case '手すり':r(0,3,7,1,'#c58a3d');r(0.5,4,0.8,2,'#999');r(5.7,4,0.8,2,'#999');break;
+    case '杖':r(3,0.5,0.9,6.5,'#6b4a2b');r(1.5,0.5,2.4,0.9,'#6b4a2b');r(2.8,6.5,1.3,0.6,'#333');break;
+    case 'お薬カレンダー':r(0,0,7,7,'#fff');r(0,0,7,1.4,'#c8423a');for(let i=0;i<3;i++)for(let j=0;j<3;j++)r(0.6+i*2.2,2+j*1.6,1.5,1,(i+j)%2?'#f2b84b':'#7ec8a0');break;
+    case '歩行器':r(0.5,1,6,0.8,'#8a949e');r(0.5,1,0.8,5,'#8a949e');r(5.7,1,0.8,5,'#8a949e');r(0.5,3.5,6,0.6,'#8a949e');r(0,6,1.8,1,'#333');r(5.2,6,1.8,1,'#333');break;
+    case 'ポータブルトイレ':r(1,0,5,3,'#b98b5a');r(0.5,3,6,1.2,'#fff');r(1,4.2,5,2,'#b98b5a');r(1,6.2,0.8,0.8,'#5b3f24');r(5.2,6.2,0.8,0.8,'#5b3f24');break;
+    case 'おむつ':r(0.5,1,6,6,'#bfe0f5');r(0.5,1,6,1.2,'#4f8fd0');r(2,3.5,3,2,'#fff');r(2,5.5,1,0.8,'#fff');r(4,5.5,1,0.8,'#fff');break;
+    case '吸引器':r(1,4,5,3,'#e9eef5');r(2,1,2.5,3,'#bfe6ff');r(2,0.4,2.5,0.8,'#666');r(4.5,1.5,2,0.5,'#6a8fb5');r(6,1.5,0.5,3,'#6a8fb5');r(4.8,5,0.8,0.8,'#c8423a');break;
+    case '車いす':r(1,0,1,5,'#3b4a5c');r(1,3,4.5,1.2,'#3b4a5c');r(0.5,3.5,3.5,3.5,'#333');r(1.5,4.5,1.5,1.5,'#ccc');r(5,5.5,1.5,1.5,'#333');break;
+    case 'ダンベル':r(2,4.5,3,0.8,'#999');r(0.3,3,1.8,4,'#333');r(4.9,3,1.8,4,'#333');break;
+    case 'ゴルフバッグ':r(2,2,3.5,5,'#2f7d5a');r(2,3.5,3.5,0.8,'#fff');r(2.4,0,0.5,2,'#888');r(3.6,0,0.5,2,'#888');r(4.8,0.4,0.5,1.6,'#888');r(1.8,0,1.2,0.8,'#555');r(3.4,0,1.2,0.8,'#555');break;
+    case '表彰状':r(0,0.5,7,6,'#c9a23c');r(0.6,1.1,5.8,4.8,'#fffdf2');r(2,2,3,0.6,'#333');r(1.4,3.3,4.2,0.4,'#999');r(4.6,4.3,1.2,1.2,'#c8423a');break;
+  }
+}
+function drawItems(){
+  const pr=G.pr;
+  const slots=pr.bed?[[18,10],[9,26.8],[19,26.8],[29,26.8]]:[[33,11.5],[33,19],[33,26.5],[22.8,1.5]];
+  pr.items.forEach((o,i)=>{if(slots[i])drawItem(o.n,slots[i][0],slots[i][1])});
+}
+function drawPatient(){
+  const pr=G.pr,o=pose(),blink=(P.t%34)<2;
+  const mood=P.t<P.moodUntil?'smile':P.mood;
+  const talk=P.talking&&(P.t%4<2);
+  const breath=(Math.floor(P.t/8)%2)?0.4:0;
+  if(pr.bed){
+    rc(3,12,2,19,'#5b3f24');rc(35,19,2,12,'#5b3f24');rc(4,20,32,10,'#7b5b3a');rc(5,19,30,8,'#e9eef5');
+    rc(5,17,10,4,'#fff');rc(6,18,8,1,'#dfe6ef');
+    drawHead(7,9+breath*0.5,mood,talk,blink);
+    rc(5,21,30,6.5,'#6fa8dc');rc(5,21,30,1,'#8bbbe8');rc(6,19.8,11,2,pr.cloth);
+    rc(31,27,5,2,'#e9eef5');
+    if(P.anim){const a=pose();if(a.bub)bubble(a.bub,12,5)}
+    return;
+  }
+  const dx=o.dx,dy=o.dy+breath;
+  const cloth=pr.cloth,pants=pr.female?'#6b5b4b':'#5a6a7a',aid=pr.aid;
+  // 椅子 / 車いす
+  if(aid==='wheel'){rc(10,12,20,15,'#3b4a5c');rc(9,21,2,12,'#444');rc(29,21,2,12,'#444');rc(8,23,1,8,'#666');rc(31,23,1,8,'#666');rc(12,27,16,2,'#2c3846');rc(15,32.5,4,1,'#888');rc(21,32.5,4,1,'#888')}
+  else{rc(11,10,18,17,'#8b5a2b');rc(12,11,16,15,'#a9743a');rc(11,27,18,2,'#6e4420');rc(12,29,2,5,'#6e4420');rc(26,29,2,5,'#6e4420')}
+  // 補助具(横に置く)
+  if(aid==='cane'){rc(31+dx,19,0.9,14,'#6b4a2b');rc(30+dx,18,3,1,'#6b4a2b')}
+  if(aid==='walker'){rc(29+dx,20,7,0.8,'#aaa');rc(29+dx,20,0.8,13,'#aaa');rc(35.2+dx,20,0.8,13,'#aaa')}
+  // 体
+  const ty=15+dy;
+  const standing=o.stand;
+  // 脚
+  if(standing){
+    const top=ty+9.5;
+    rc(15+dx,top,4,33-top-o.lift,pants);rc(21+dx,top,4,33-top,pants);
+    rc(14.5+dx,33-o.lift-0.2,5,1,'#c0392b');rc(20.5+dx,32.8,5,1,'#c0392b');
+  }else{
+    rc(14,25,12,3,pants);rc(14,28,4,5,pants);rc(22,28,4,5,pants);rc(13,32.7,5,1.1,'#c0392b');rc(22,32.7,5,1.1,'#c0392b');
+  }
+  // 胴・腕
+  rc(14+dx,ty,12,10,cloth);rc(18+dx,ty,4,1,'#ffffffaa');
+  const armsMode=o.arms;
+  if(armsMode===2){rc(11+dx,ty-8,2,10,cloth);rc(27+dx,ty-8,2,10,cloth);rc(11+dx,ty-10,2,2,pr.skin);rc(27+dx,ty-10,2,2,pr.skin)}
+  else if(armsMode===1){rc(11+dx,ty-6,2,8,cloth);rc(11+dx,ty-8,2,2,pr.skin);rc(27+dx,ty+1,2,8,cloth);rc(27+dx,ty+9,2,2,pr.skin)}
+  else if(armsMode===0){const sh=(P.t%2)*0.4;rc(11.6+sh+dx,ty+1,2,8,cloth);rc(26.4-sh+dx,ty+1,2,8,cloth);rc(11.6+sh+dx,ty+9,2,2,pr.skin);rc(26.4-sh+dx,ty+9,2,2,pr.skin)}
+  else{rc(12+dx,ty+1,2,9,cloth);rc(26+dx,ty+1,2,9,cloth);rc(12+dx,ty+10,2,2,pr.skin);rc(26+dx,ty+10,2,2,pr.skin)}
+  const lv=pr.total.level;
+  if(lv>=5){for(let i=15;i<26;i+=2.5)rc(i+dx,ty+1,0.5,9,'#ffffff88')}
+  if(lv>=3&&!standing){rc(13.5,24,13,4.5,'#c0605a');rc(13.5,25.5,13,0.6,'#f0c9a0')}
+  drawHead(15+dx,4+dy,mood,talk,blink);
+  if(o.sweat&&P.anim)rc(25.2+dx,6+dy,1,2,'#7ec8ff');
+  if(o.bub)bubble(o.bub,24,3);
+  else if(P.bub)bubble(P.bub,24,3);
+}
+function bubble(s,x,y){
+  cx.font=(PX*2.6)+'px sans-serif';cx.textBaseline='top';
+  const w=cx.measureText(s).width+PX*1.2;
+  cx.fillStyle='#fff';cx.fillRect(x*PX,y*PX,w,PX*3.6);cx.strokeStyle='#2b2118';cx.lineWidth=3;cx.strokeRect(x*PX,y*PX,w,PX*3.6);
+  cx.fillStyle='#000';cx.fillText(s,x*PX+PX*0.6,y*PX+PX*0.5);
+}
+function drawFamily(){
+  const pr=G.pr,rel=pr.rel,sk='#f3c9a0';
+  const st={'娘':{hair:'#3a2a1f',cl:'#e58aa5'},'息子':{hair:'#1f1a17',cl:'#4f8a5b'},'夫':{hair:'#d8d8d8',cl:'#8a7a5c'},'妻':{hair:'#c9c9cf',cl:'#8e6bab'}}[rel];
+  const bob=P.famTalk?((P.t%4<2)?0:0.5):0;
+  // 寝たきりの場合はベッドの奥に立つ
+  const x=pr.bed?28:1.5,y=(pr.bed?9:14)+bob,h=st.hair;
+  rc(x+1,y+12,2.5,6,'#555');rc(x+4.5,y+12,2.5,6,'#555');
+  rc(x,y+6,8,7,st.cl);rc(x-1.2,y+7,1.6,6,st.cl);rc(x+7.6,y+7,1.6,6,st.cl);
+  rc(x+1,y,6,6,sk);rc(x,y+1,8,4,sk);
+  if(rel==='娘'){rc(x,y-0.5,8,2.4,h);rc(x-0.5,y+1,1.3,6,h);rc(x+7.2,y+1,1.3,6,h);rc(x+7.8,y+3,2,4,h)}
+  else if(rel==='息子'){rc(x+0.5,y-1,7,2.6,h);rc(x+2,y-1.8,4,1,h);rc(x,y+1,0.8,2,h);rc(x+7.2,y+1,0.8,2,h);rc(x+3.5,y+6,1,4,'#fff')}
+  else if(rel==='夫'){rc(x-0.3,y+1.5,1.2,3,h);rc(x+7.1,y+1.5,1.2,3,h);rc(x+2,y+0.2,2,0.6,'#fff8e8');rc(x+2,y+4.1,4,0.7,h)}
+  else{rc(x,y-0.3,8,2.2,h);rc(x-0.5,y+1,1.3,4,h);rc(x+7.2,y+1,1.3,4,h);rc(x+2.5,y-2,3,2,h);rc(x+1.5,y+8,5,5,'#f4efe2')}
+  rc(x+2,y+3,1,1,'#222');rc(x+5,y+3,1,1,'#222');
+  if(P.famTalk&&(P.t%4<2))rc(x+3,y+4.8,2,1.2,'#7a1f1f');else rc(x+3,y+4.9,2,0.5,'#a33');
+}
+function frame(){
+  if(!G)return;P.t++;
+  cx.clearRect(0,0,CV.width,CV.height);room();drawFamily();if(G.pr.bed){drawPatient();drawItems()}else{drawItems();drawPatient()}
+}
+setInterval(()=>{if(!$('#s-game').hidden)frame()},90);
+</script>
+</body>
+</html>
