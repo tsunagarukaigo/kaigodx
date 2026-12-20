@@ -41,8 +41,8 @@ for(let j=slot+1;j<MAXS;j++){const id=PFX+j;if(conns.has(id)||pend.has(id))conti
 function start(){
 peer.on('connection',c=>add(c));
 peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-peer.on('error',e=>{});
-setInterval(probe,3500);setTimeout(probe,300);setTimeout(probe,1500);
+peer.on('error',e=>{if(e&&e.type==='peer-unavailable'){const m=/peer (\S+)/.exec(e.message||'');if(m){const c=pend.get(m[1]);if(c){try{c.close()}catch(_){}pend.delete(m[1])}}}});
+setInterval(probe,2500);setTimeout(probe,300);setTimeout(probe,1200);
 addEventListener('pagehide',()=>{try{peer.destroy()}catch(e){}});
 const R={
 on(t,f){(H[t]=H[t]||[]).push(f);return()=>{H[t]=(H[t]||[]).filter(x=>x!==f)}},
@@ -158,7 +158,7 @@ function applyW(F,k){F.wp=k;F.T=T[k];F.side='R';[F.hx,F.hy,F.a]=WP[k].i;F.spd=(F
 function prev(){P=mk(0,false,0);applyW(P,WK[sel]);E=null;parts=[]}
 function pickW(d){sel=(sel+d+WK.length)%WK.length;selOff=d;prev()}
 function setup(){P=mk(-68,false,0);applyW(P,WK[sel]);E=mk(68,true,1+(stage-1)%3);E.bs=55+7*Math.min(stage,12);applyW(E,stage>1?WK[Math.random()*WK.length|0]:'katana');E.sw=4+Math.random()*4;E.cd=1.1;sh=[];cl=[];if(stage%5===0)initBoss(E,['big','fast','ninja','tono'][Math.random()*4|0]);G.st='fight';G.t=0;parts=[];q=null;bodies=[];envRoll();pres()}
-function startGame(){stage=1;G.online=false;G.kills=0;setup()}
+function startGame(){aw=false;stage=1;G.online=false;G.kills=0;setup()}
 function atk(F,type,tap,w){if(F.st!=='idle'||F.dead)return false;const tt=(F.wp==='nito'&&F.side==='L'&&type==='mid')?'midL':type;F.atk=w?Object.assign({},F.T[tt],{w}):F.T[tt];F.type=type;F.tap=tap&&F.wp!=='kon';if(F.ia){const k=1+.28*F.ia;F.atk=Object.assign({},F.atk,{w:F.atk.w*k,a:F.atk.a*k,r:F.atk.r*(1+.2*F.ia)})}
 if(!G.online&&G.st==='fight'&&!F.clone&&!F.net&&!spOn()&&Math.random()<(F.e?.01+.0012*Math.min(stage,12):.012)){const A0=F.atk;F.atk=Object.assign({},A0,{w:.42,reach:A0.reach*1.35,lunge:Math.max(A0.lunge,10)*2.2});F.sp=1;snd('th');shake=6}
 F.st='wind';F.t=0;F.chk=false;F.tr=[];F.aid=(F.aid|0)+1;return true}
@@ -411,14 +411,14 @@ if(G.st==='fight'&&G.t<1.2){const al=G.t<.8?1:(1.2-G.t)/.4,bs=E&&E.boss;txt(G.on
 if(G.st==='win'&&G.t>.5)txt('勝',W/2,H*.2,big*1.3,Math.min(1,(G.t-.5)*3));if(G.st==='win'&&G.t>.8)txt(rtxt(),W/2,H*.2+big*.95,14,Math.min(1,(G.t-.8)*3),'400');
 if(G.st==='lose'&&G.t>.6){const a=Math.min(1,(G.t-.6)*3);txt('敗北',W/2,H*.18,big*1.2,a);txt(G.online?net.on:(G.shura?G.kills+'人斬り':'第'+stage+'戦'),W/2,H*.18+big*1.05,big*.4,a,'600');txt(ltxt(),W/2,H*.18+big*1.5,14,a,'400');if(G.t>.9)txt('Tap: タイトルへ',W/2,H*.86,20,.4+.6*Math.abs(Math.sin(tm*2.2)),'400')}}}
 /* net */
-let NR=null,NRp=false,NRt=0,mRoom=null,net={},myName='';
+let NR=null,NRp=false,NRt=0,mRoom=null,net={},myName='',aw=true,amT=0;
 try{myName=localStorage.getItem('sam_name')||''}catch(e){}
 if(!myName){myName=['鬼','疾風','影','雷','月','桜','龍','虎','鷹','狼'][Math.random()*10|0]+(10+Math.random()*90|0);try{localStorage.setItem('sam_name',myName)}catch(e){}}
 const netOn=()=>!!NR;
 function others(){if(!NR)return[];try{return NR.peers().filter(p=>!p.isMe&&p.presence&&p.presence.v===1)}catch(e){return[]}}
 function myPeer(){if(!NR)return'';for(const p of NR.peers())if(p.isMe&&p.sameTab)return p.peer;return''}
 function netUse(){if(NR||NRp)return;try{if(!(window.claude&&window.claude.use))return;NRp=true;NRt=performance.now();window.claude.use('room').then(r=>{NRp=false;NR=r||null;if(NR){NR.on('chal',onChal);pres()}}).catch(()=>{NRp=false})}catch(e){NRp=false}}
-function pres(){if(!NR)return;const s=G.online?'f':(G.st==='fight'||G.st==='win'||G.st==='lose')?'c':G.st==='lobby'?'l':'t';NR.presence({v:1,n:myName,r:Math.round(stats.r),s,o:G.online?net.on:null}).catch(()=>{})}
+function pres(){if(!NR)return;const s=G.online?'f':(G.st==='fight'||G.st==='win'||G.st==='lose')?'c':G.st==='lobby'?'l':'t';NR.presence({v:1,n:myName,r:Math.round(stats.r),s,a:(aw&&(G.st==='title'||G.st==='lobby'))?1:0,o:G.online?net.on:null}).catch(()=>{})}
 function nemit(t,d){if(mRoom)mRoom.emit(t,d).catch(()=>{})}
 function onChal(m){const d=m.data||{};if(m.isMe||!NR||d.to!==myPeer()||typeof d.room!=='string'||!/^m-[a-z0-9]{4,12}$/.test(d.room))return;joinMatch(d.room,false,String(d.n||'?').slice(0,10),+d.r||1500)}
 async function leaveMatch(){const m=mRoom;mRoom=null;if(net.u)net.u.forEach(f=>{try{f()}catch(e){}});net.u=null;if(m)try{await m.leave()}catch(e){}}
@@ -435,8 +435,8 @@ if(await joinMatch(room,true,String(p.presence.n||'?').slice(0,10),+p.presence.r
 function netWait(){if(mRoom&&mRoom.peers().length>=2){net.ok=1;G.st='fight';G.t=0;pres()}else if(performance.now()-net.t0>12000){leaveMatch();G.online=false;lobMsg='応答がありません';G.st='lobby';pres()}}
 function cancelWait(){leaveMatch();G.online=false;lobMsg='';G.st='lobby';pres()}
 function oppLeft(){leaveMatch();G.online=false;lobMsg='相手が離脱しました';G.st='lobby';G.t=0;P=mk(-55,false,0);E=mk(55,true,1);parts=[];sh=[];pres()}
-function toTitle(){G.red=0;leaveMatch();G.online=false;G.web=false;G.shura=false;bodies=[];G.env='none';G.bolt=null;G.st='title';G.t=0;P=mk(-55,false,0);E=mk(55,true,1);parts=[];sh=[];cl=[];q=null;slow=0;for(const k in ptr)delete ptr[k];pres()}
-function openLobby(){netUse();lobMsg='';G.st='lobby';G.t=0;pres()}
+function toTitle(){G.red=0;if(G.online)aw=false;leaveMatch();G.online=false;G.web=false;G.shura=false;bodies=[];G.env='none';G.bolt=null;G.st='title';G.t=0;P=mk(-55,false,0);E=mk(55,true,1);parts=[];sh=[];cl=[];q=null;slow=0;for(const k in ptr)delete ptr[k];pres()}
+function openLobby(){aw=true;netUse();lobMsg='';G.st='lobby';G.t=0;pres()}
 function onlineEnd(w){rec(w,net.or,32)}
 function netTick(dt){if(G.st!=='fight'||!mRoom)return;net.t-=dt;if(net.t>0)return;net.t=.066;const a=P.atk;mRoom.emit('st',{x:+(net.host?P.x:-P.x).toFixed(1),s:P.st,ty:P.type,tp:P.tap?1:0,w:a?+a.w.toFixed(3):0,wp:P.wp,sd:P.side,sn:P.stun||0,id:P.aid|0,e:+P.t.toFixed(3)}).catch(()=>{})}
 function netApply(dt){const s=net.s;if(!s||typeof s!=='object')return;
@@ -472,6 +472,9 @@ if(freeze>0)freeze-=raw;else{upd(raw*(slow>0?.25:1),tm);slow-=raw}
 shake*=Math.pow(.001,raw);G.t+=raw;if(G.bn>0)G.bn-=raw;
 if(G.st==='win'&&G.t>2){if(G.online)toTitle();else{stage++;setup()}}
 draw(tm);requestAnimationFrame(frame)}
-netUse();setTimeout(netUse,4000);setTimeout(netUse,12000);
+function autoMatch(){if(!NR||G.online||!aw||(G.st!=='title'&&G.st!=='lobby')||performance.now()<amT)return;
+const o=others().filter(p=>p.presence.a===1);if(!o.length)return;const me=myPeer();if(!me)return;
+const ids=[me,...o.map(p=>p.peer)].sort();if(ids[0]!==me)return;const t=o.find(p=>p.peer===ids[1]);if(t){amT=performance.now()+10000;challenge(t)}}
+netUse();setInterval(netUse,4000);setInterval(()=>{pres();autoMatch()},1500);
 requestAnimationFrame(frame);
 </script></body></html>
