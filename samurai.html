@@ -8,65 +8,67 @@ html{height:100%;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
 body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 </style></head><body><canvas id="c"></canvas>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';document.head.appendChild(s)"></script>
 <script>
-/* WEB対戦: claude.ai外(GitHub Pages等)用の通信層。PeerJS(WebRTC)で参加者同士をメッシュ接続する */
+/* WEB対戦: claude.ai外(GitHub Pages等)用の通信層。公開MQTTブローカー(WebSocket)経由で参加者同士を中継する */
 (function(){
 if(window.claude&&window.claude.use)return;
-const PFX='tsunagaru-kdx-samurai-1-',MAXS=12,RN=/^[a-z0-9][a-z0-9_.-]{0,47}$/,TN=/^[a-z][a-z0-9_.-]{0,47}$/;
-const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}];
+const PFX='tsunagaru-kdx/samurai-1/',BR=window.__SAM_BR||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
+const RN=/^[a-z0-9][a-z0-9_.-]{0,47}$/,TN=/^[a-z][a-z0-9_.-]{0,47}$/,NI=window.__sam_net={st:'connecting',b:''};
 let prom=null;
 window.claude={use:n=>n==='room'?(prom||(prom=mk().then(r=>{if(!r)prom=null;return r}))):Promise.resolve(null)};
 function mk(){return new Promise(res=>{
-if(!window.Peer){res(null);return}
-const conns=new Map(),pend=new Map(),rooms=new Map(),H={};let cur=null,pres={},myId='',peer=null,slot=0,ok=false,fin=false,tm=null;
-const done=v=>{if(fin)return;fin=true;clearTimeout(tm);res(v)};
-const send=(c,m)=>{try{if(c.open)c.send(m)}catch(e){}};
-const all=m=>conns.forEach(c=>send(c,m));
-const memb=n=>{const a=[{peer:myId,isMe:true}];conns.forEach(c=>{if(c.rooms.has(n))a.push({peer:c.peer,isMe:false})});return a};
-function note(){rooms.forEach((R,n)=>{const cur=new Set(memb(n).map(p=>p.peer)),joined=[...cur].filter(x=>!R.prev.has(x)),left=[...R.prev].filter(x=>!cur.has(x));R.prev=cur;if(joined.length||left.length)R.ph.slice().forEach(f=>{try{f({joined,left})}catch(e){}})})}
+if(!window.mqtt){NI.st='fail';res(null);return}
+const myId='p'+Math.random().toString(36).slice(2,10),others=new Map(),rooms=new Map(),H={};
+let pres={},cli=null,ok=false,fin=false,bi=0,first=true;
+const done=v=>{if(fin)return;fin=true;res(v)};
+const pub=(t,m)=>{if(cli&&ok){m.f=myId;try{cli.publish(t,JSON.stringify(m),{qos:0})}catch(e){}}};
+const rpub=(n,m)=>pub(PFX+'r/'+n,m);
 const fire=(L,m)=>{(L||[]).slice().forEach(f=>{try{f(m)}catch(e){}})};
-function add(c){c.rooms=new Set();c.pres=null;
-c.on('open',()=>{pend.delete(c.peer);if(conns.has(c.peer)&&conns.get(c.peer)!==c){try{c.close()}catch(e){}return}conns.set(c.peer,c);ok=true;send(c,{k:'p',d:pres});rooms.forEach((R,n)=>send(c,{k:'j',r:n}))});
-c.on('data',m=>{try{if(!m||typeof m!=='object')return;
-if(m.k==='p'){if(m.d&&typeof m.d==='object')c.pres=m.d}
-else if(m.k==='j'||m.k==='l'){if(typeof m.r==='string'&&RN.test(m.r)){if(m.k==='j'){if(c.rooms.size<16)c.rooms.add(m.r)}else c.rooms.delete(m.r);note()}}
-else if(m.k==='e'&&typeof m.t==='string'&&TN.test(m.t)){const e={topic:m.t,data:m.d,isMe:false,sameTab:false,peer:c.peer,by:null,kind:'viewer',guest:false};
-if(m.r==null)fire(H[m.t],e);else if(typeof m.r==='string'){const R=rooms.get(m.r);if(R)fire(R.h[m.t],e)}}}catch(e){}});
-const gone=()=>{pend.delete(c.peer);if(conns.get(c.peer)===c){conns.delete(c.peer);note()}};
-c.on('close',gone);c.on('error',gone)}
-function probe(){if(!peer||peer.destroyed)return;const now=Date.now();
-pend.forEach((c,id)=>{if(now-c.t0>7000){try{c.close()}catch(e){}pend.delete(id)}});
-for(let j=slot+1;j<MAXS;j++){const id=PFX+j;if(conns.has(id)||pend.has(id))continue;try{const c=peer.connect(id,{serialization:'json',reliable:true});c.t0=now;pend.set(id,c);add(c)}catch(e){}}}
-function start(){
-peer.on('connection',c=>add(c));
-peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-peer.on('error',e=>{if(e&&e.type==='peer-unavailable'){const m=/peer (\S+)/.exec(e.message||'');if(m){const c=pend.get(m[1]);if(c){try{c.close()}catch(_){}pend.delete(m[1])}}}});
-setInterval(probe,2500);setTimeout(probe,300);setTimeout(probe,1200);
-addEventListener('pagehide',()=>{try{peer.destroy()}catch(e){}});
+const ev=m=>({topic:m.t,data:m.d,isMe:false,sameTab:false,peer:m.f,by:null,kind:'viewer',guest:false});
+const memb=n=>{const r=rooms.get(n),now=Date.now(),a=[{peer:myId,isMe:true}];if(r)r.mem.forEach((s,id)=>{if(now-s<7000)a.push({peer:id,isMe:false})});return a};
+function note(n){const r=rooms.get(n);if(!r)return;const cur=new Set(memb(n).map(p=>p.peer)),joined=[...cur].filter(x=>!r.prev.has(x)),left=[...r.prev].filter(x=>!cur.has(x));r.prev=cur;if(joined.length||left.length)r.ph.slice().forEach(f=>{try{f({joined,left})}catch(e){}})}
+function sendPres(){pub(PFX+'p',{k:'p',d:pres})}
+function onMsg(top,buf){let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+if(!m||typeof m!=='object'||typeof m.f!=='string'||m.f===myId||m.f.length>24)return;
+if(top===PFX+'p'){if(m.k==='p'&&m.d&&typeof m.d==='object')others.set(m.f,{seen:Date.now(),pres:m.d});else if(m.k==='h')setTimeout(sendPres,50+Math.random()*300);else if(m.k==='b')others.delete(m.f)}
+else if(top===PFX+'e'){if(typeof m.t==='string'&&TN.test(m.t))fire(H[m.t],ev(m))}
+else if(top.startsWith(PFX+'r/')){const n=top.slice(PFX.length+2),r=rooms.get(n);if(!r)return;
+if(m.k==='j'){const now=Date.now(),nw=!r.mem.has(m.f)||now-r.mem.get(m.f)>7000;r.mem.set(m.f,now);if(nw){rpub(n,{k:'j'});note(n)}}
+else if(m.k==='l'){r.mem.delete(m.f);note(n)}
+else if(m.k==='e'&&typeof m.t==='string'&&TN.test(m.t))fire(r.h[m.t],ev(m))}}
 const R={
 on(t,f){(H[t]=H[t]||[]).push(f);return()=>{H[t]=(H[t]||[]).filter(x=>x!==f)}},
-emit(t,d){all({k:'e',t,d});return Promise.resolve()},
-presence(p){for(const k in p){if(p[k]===null)delete pres[k];else pres[k]=p[k]}all({k:'p',d:pres});return Promise.resolve()},
-peers(){const a=[{isMe:true,sameTab:true,peer:myId,presence:pres,kind:'viewer',guest:false}];conns.forEach(c=>{if(c.open)a.push({isMe:false,sameTab:false,peer:c.peer,presence:c.pres,kind:'viewer',guest:false})});return a},
+emit(t,d){pub(PFX+'e',{t,d});return Promise.resolve()},
+presence(p){for(const k in p){if(p[k]===null)delete pres[k];else pres[k]=p[k]}sendPres();return Promise.resolve()},
+peers(){const now=Date.now(),a=[{isMe:true,sameTab:true,peer:myId,presence:pres,kind:'viewer',guest:false}];others.forEach((o,id)=>{if(now-o.seen<10000)a.push({isMe:false,sameTab:false,peer:id,presence:o.pres,kind:'viewer',guest:false})});return a},
 connected:()=>ok,
 join(name){if(!RN.test(name))return Promise.reject({code:'invalid_argument'});let r=rooms.get(name);
-if(!r){r={h:{},ph:[],prev:new Set()};rooms.set(name,r);r.prev=new Set(memb(name).map(p=>p.peer));all({k:'j',r:name})}
+if(!r){r={h:{},ph:[],mem:new Map(),prev:new Set([myId])};rooms.set(name,r);if(cli&&ok)cli.subscribe(PFX+'r/'+name,{qos:0},()=>rpub(name,{k:'j'}))}
 return Promise.resolve(r.api||(r.api={name,
-emit:(t,d)=>{conns.forEach(c=>{if(c.rooms.has(name))send(c,{k:'e',r:name,t,d})});return Promise.resolve()},
+emit:(t,d)=>{rpub(name,{k:'e',t,d});return Promise.resolve()},
 on:(t,f)=>{(r.h[t]=r.h[t]||[]).push(f);return()=>{r.h[t]=(r.h[t]||[]).filter(x=>x!==f)}},
 peers:()=>memb(name),
 onPeers:f=>{r.ph.push(f);return()=>{r.ph=r.ph.filter(x=>x!==f)}},
 presence:()=>Promise.resolve(),connected:()=>ok,
-leave:()=>{if(rooms.get(name)===r){rooms.delete(name);all({k:'l',r:name})}return Promise.resolve()}}))}};
-done(R)}
-function claim(i){if(fin)return;if(i>=MAXS){done(null);return}
-let p;try{p=new Peer(PFX+i,{config:{iceServers:ICE},debug:0})}catch(e){done(null);return}
-let opened=false;cur=p;
-p.on('open',id=>{if(fin){try{p.destroy()}catch(e){}return}opened=true;peer=p;myId=id;slot=i;start()});
-p.on('error',e=>{if(opened)return;try{p.destroy()}catch(_){}if(e&&e.type==='unavailable-id')claim(i+1);else done(null)})}
-tm=setTimeout(()=>{if(!peer){try{cur&&cur.destroy()}catch(e){}done(null)}},12000);
-claim(0)})}
+leave:()=>{if(rooms.get(name)===r){rpub(name,{k:'l'});rooms.delete(name);try{cli&&cli.unsubscribe(PFX+'r/'+name)}catch(e){}}return Promise.resolve()}}))}};
+function start(){setInterval(sendPres,3000);
+setInterval(()=>{rooms.forEach((r,n)=>{rpub(n,{k:'j'});note(n)})},2000);
+setInterval(()=>{const now=Date.now();others.forEach((o,id)=>{if(now-o.seen>30000)others.delete(id)});rooms.forEach((r,n)=>note(n))},1000);
+addEventListener('pagehide',()=>{pub(PFX+'p',{k:'b'});rooms.forEach((r,n)=>rpub(n,{k:'l'}));try{cli.end(true)}catch(e){}})}
+function conn(){if(fin)return;if(bi>=BR.length){NI.st='fail';NI.b='';done(null);return}
+const url=BR[bi++];NI.b=url.replace(/^wss?:\/\//,'').split(/[:\/]/)[0];NI.st='connecting';
+let c,up=false,adv=false;
+try{c=window.mqtt.connect(url,{clientId:'sam-'+myId,clean:true,connectTimeout:7000,reconnectPeriod:2000,keepalive:30})}catch(e){conn();return}
+const next=()=>{if(adv||up)return;adv=true;clearTimeout(to);try{c.end(true)}catch(e){}conn()};
+const to=setTimeout(next,8500);
+c.on('connect',()=>{if(adv)return;clearTimeout(to);up=true;cli=c;ok=true;NI.st='ok';
+const ts=[PFX+'p',PFX+'e'];rooms.forEach((r,n)=>ts.push(PFX+'r/'+n));
+c.subscribe(ts,{qos:0},()=>{if(first){first=false;start();done(R)}pub(PFX+'p',{k:'h'});sendPres();rooms.forEach((r,n)=>rpub(n,{k:'j'}))})});
+c.on('message',onMsg);
+c.on('error',()=>{if(!up)next()});
+c.on('close',()=>{ok=false;if(up)NI.st='reconnecting'})}
+conn()})}
 })();
 </script>
 
@@ -457,8 +459,8 @@ function lobbyRows(){const h=Math.max(44,H*.085),y0=H*.28;return{h,y0,n:Math.max
 function lbtn(){const w=Math.min(W*.64,280);return{x:W/2-w/2,y:H*.89,w,h:36}}
 function lobbyTap(x,y){if(y<H*.14&&x<W*.3){toTitle();return}const b=lbtn();if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){G.web=true;G.shura=false;G.st='select';G.t=0;prev();return}if(!NR)return;const R=lobbyRows(),o=others().slice(0,R.n),i=Math.floor((y-R.y0)/R.h);if(i>=0&&i<o.length&&Math.abs(x-W/2)<Math.min(W*.46,260))challenge(o[i])}
 function drawLobby(tm){const c=ctx;{const b=lbtn();c.strokeStyle='#000';c.lineWidth=2;c.strokeRect(b.x,b.y,b.w,b.h);txt('待機しながらCPU戦',b.x+b.w/2,b.y+b.h/2,15,1,'600')}txt('WEB対戦',W/2,H*.09,Math.min(W*.09,44));txt('‹ 戻る',W*.13,H*.09,14,.6,'400');
-txt('あなた '+myName+'   レート '+Math.round(stats.r),W/2,H*.17,13,.6,'400');if(lobMsg)txt(lobMsg,W/2,H*.22,13,1,'600');
-if(!NR){txt(performance.now()-NRt>14000?'接続できません（時間をおいて再読み込みしてください）':'接続中…',W/2,H*.5,14,.6,'400');return}
+txt('あなた '+myName+'   レート '+Math.round(stats.r),W/2,H*.17,13,.6,'400');txt('接続: '+((window.__sam_net&&window.__sam_net.b)||'…'),W/2,H*.975,10,.4,'400');if(lobMsg)txt(lobMsg,W/2,H*.22,13,1,'600');
+if(!NR){txt((window.__sam_net&&window.__sam_net.st==='fail')?'接続できません（ネットワークを確認して再読み込み）':'接続中… '+((window.__sam_net&&window.__sam_net.b)||''),W/2,H*.5,14,.6,'400');return}
 const o=others(),R=lobbyRows();if(!o.length)txt('他のプレイヤーを待っています…',W/2,H*.5,14,.5+.3*Math.sin(tm*3),'400');
 const w=Math.min(W*.92,520),x=W/2-w/2;
 o.slice(0,R.n).forEach((p,i)=>{const y=R.y0+i*R.h,pr=p.presence,my=y+R.h/2;c.strokeStyle='#000';c.lineWidth=1.5;c.globalAlpha=.8;c.strokeRect(x,y+3,w,R.h-6);c.globalAlpha=1;
