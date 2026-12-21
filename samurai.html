@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>サムライ</title>
-<meta name="claude:search" content="黒いシルエットだけで描く、1対1の侍の決闘ゲーム。">
+<meta name="claude:search" content="黒いシルエットだけで描く、1対1の侍の決闘ゲーム。スワイプの角度で斬り方が変わり、タップで斬撃、長押しで防御。敵は防御し武器も持ち替える。勝率とレートを記録し、WEB対戦ではアクティブなプレイヤーに乱入できる。白黒のシンプルな見た目。ブシドーブレード風。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <style>
 html,body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -185,6 +185,7 @@ function setup(){P=mk(-68,false,0);applyW(P,WK[sel]);E=mk(68,true,1+(stage-1)%3)
 function startGame(){aw=false;stage=1;G.online=false;G.kills=0;setup()}
 function atk(F,type,tap,w){if(F.st!=='idle'||F.dead||F.dis)return false;const tt=(F.wp==='nito'&&F.side==='L'&&type==='mid')?'midL':type;F.atk=w?Object.assign({},F.T[tt],{w}):F.T[tt];F.type=type;F.tap=tap&&F.wp!=='kon';if(F.ia){const k=1+.28*F.ia;F.atk=Object.assign({},F.atk,{w:F.atk.w*k,a:F.atk.a*k,r:F.atk.r*(1+.2*F.ia)})}
 if(!G.online&&G.st==='fight'&&!F.clone&&!F.net&&!spOn()&&Math.random()<(F.e?(.01+.0012*Math.min(stage,12))*(F.boss==='shogun'?2:1):.012)){const A0=F.atk;F.atk=Object.assign({},A0,{w:.42,reach:A0.reach*(F.boss==='shogun'?1.6:1.35),lunge:Math.max(A0.lunge,10)*2.2});F.sp=1;snd('th');shake=6}
+if(!G.online&&(G.env==='rain'||G.env==='storm'||G.env==='river')){const k=G.env==='storm'?1.18:1.12;F.atk=Object.assign({},F.atk,{w:F.atk.w*k,a:F.atk.a*k,r:F.atk.r*k})}
 F.st='wind';F.t=0;F.chk=false;F.tr=[];F.aid=(F.aid|0)+1;return true}
 function spark(x,y){for(let i=0;i<12;i++){const a=Math.random()*6.28,v=60+Math.random()*160;parts.push({k:'s',x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.25})}}
 function blood(x,y,d,n,p){for(let i=0;i<(n||90);i++){const v=(p||1)*(20+Math.random()*190);parts.push({k:'b',x,y,vx:d*v*Math.random()+(Math.random()-.5)*50,vy:-Math.random()*v*.9,r:.8+Math.random()*Math.random()*3.2,l:2,q:Math.random()<.4})}if(parts.length>900)parts.splice(0,parts.length-900)}
@@ -222,7 +223,7 @@ else if(F.st==='cool'&&F.t>=.5){F.st='idle';F.t=0}
 else if(F.st==='chw'&&F.t>=.55){F.st='chg';F.t=0;F.hit=0;snd('sw')}
 else if(F.st==='chg'){F.x+=F.dir*340*dt;F.ph+=dt*12;if(!F.hit&&!O.dead&&Math.abs(F.x-O.x)<46){F.hit=1;spark(O.x,-60);shake=12;freeze=.1;snd('k');if(O.st==='guard'){O.st='stun';O.t=0;O.stun=.7;O.kv=F.dir*180}else{O.st='stun';O.t=0;O.stun=1.3;O.kv=F.dir*430}}if(F.hit||F.t>1.3||Math.abs(F.x)>=134){F.st='idle';F.t=0;F.cd=1.3}}
 else if(F.st==='spn'){if(Math.abs(F.x-O.x)>85)F.x+=F.dir*70*dt;F.sn-=dt;if(F.sn<=0){F.sn=.24;spinHit(F,O);snd('sw')}if(F.t>=1.5){F.st='idle';F.t=0;F.cd=1.2}}
-else if(F.st==='idle'&&F.mv&&!F.net)F.x+=F.dir*F.mv*F.spd*(F.mm||1)*(1-.22*(F.il|0))*(G.env==='river'&&!G.online?.8:1)*(F.mv>0?1:.82)*dt}
+else if(F.st==='idle'&&F.mv&&!F.net)F.x+=F.dir*F.mv*F.spd*(F.mm||1)*(1-.22*(F.il|0))*(G.env==='river'&&!G.online?.8:(G.env==='rain'||G.env==='storm')&&!G.online?.88:1)*(F.mv>0?1:.82)*dt}
 function ai(E,P,dt){
 if(E.dead||P.dead)return;const d=E.x-P.x,L=Math.min(stage,12);E.mv=0;
 if(E.st==='guard'){E.gt-=dt;if(E.gt<=0){E.st='idle';E.t=0;E.cd=Math.min(E.cd,.12+Math.random()*.25)}return}
