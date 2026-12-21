@@ -34,13 +34,16 @@ jobs:
           sudo apt-get install -y fonts-noto-cjk
           pip install playwright
           playwright install --with-deps chromium
-      - name: Capture
-        run: python monitor.py --once
-      - name: Collect files
+      - name: Build site
         run: |
+          # 先に既存ファイルをそのまま公開用フォルダへコピー
           mkdir _site
-          cp index.html _site/
-          if [ -f capture.png ]; then cp capture.png _site/; fi
+          tar --exclude='./.*' --exclude='./_site' --exclude='./monitor.py' -cf - . | tar -xf - -C _site
+          # 監視ページは status フォルダ内に作成(既存の index.html は変更しない)
+          mkdir -p _site/status
+          cp monitor.py _site/status/
+          python _site/status/monitor.py --once
+          rm _site/status/monitor.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
