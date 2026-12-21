@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>サムライ</title>
-<meta name="claude:search" content="黒いシルエットだけで描く、1対1の侍の決闘ゲーム。スワイプの角度で斬り方が変わり、タップで斬撃、長押しで防御。敵は防御し武器も持ち替える。勝率とレートを記録し、WEB対戦ではアクティブなプレイヤーに乱入できる。白黒のシンプルな見た目。ブシドーブレード風。">
+<meta name="claude:search" content="黒いシルエットだけで描く、1対1の侍の決闘ゲーム。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <style>
+html,body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 html{height:100%;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#fff}
 body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#fff}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -287,6 +288,7 @@ function up(e){if(G.st==='select'){if(selp&&selp.id===e.pointerId&&e.type==='poi
 const p=ptr[e.pointerId];if(!p)return;if(p.side==='R'&&!p.f&&e.type==='pointerup'&&performance.now()-p.t0<=170)req('mid',true,p.d);delete ptr[e.pointerId]}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+for(const ev of['touchstart','touchmove','touchend','gesturestart','gesturechange','selectstart','dragstart'])document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 addEventListener('keydown',e=>{ia();if(e.repeat)return;keys[e.code]=1;
 if(G.online&&(G.st==='win'||G.st==='lose')){if(G.t>1.2){if(e.code==='Enter'||e.code==='Space')resGo();else if(e.code==='Escape')resFin()}return}
 if(G.st==='lose'){if(G.t>.9&&(e.code==='Space'||e.code==='Enter'))toTitle();return}
