@@ -28,6 +28,12 @@ small{color:#5b6678;line-height:1.7}
 #colz input::-webkit-color-swatch-wrapper{padding:0}
 #colz input::-webkit-color-swatch{border-radius:50%;border:1px solid #9aa5b5}
 #colz input::-moz-color-swatch{border-radius:50%}
+#trim{position:fixed;inset:0;background:rgba(10,15,30,.7);z-index:20;display:flex;align-items:center;justify-content:center;padding:12px}
+#trim[hidden]{display:none}
+#trim>div{background:#fff;border-radius:10px;padding:12px;text-align:center}
+#tc{margin:0 auto;max-width:100%}
+body{overscroll-behavior:none}
+main,#pal,#trim{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -54,12 +60,13 @@ small{color:#5b6678;line-height:1.7}
 透過の強さ<input type="range" id="ctv" min="5" max="200" value="45">
 <label><input type="checkbox" id="cta"> 内側の同じ色も透過</label>
 <div class="row"><button id="front">一番手前へ</button><button id="del">はがす</button><button id="clear">全部はがす</button></div></div>
-<small>一覧の画像を本体へドラッグ＆ドロップ（クリックでも貼れます）。<br>貼った後もドラッグで移動。<br>ステッカー上でホイール：拡大縮小<br>Shift＋ホイール：回転<br><b>液晶をドラッグ：開閉・角度調整</b><br>何もない所や本体をドラッグ：3D回転<br>ホイール・2本指ピンチ：ズーム<br>Deleteキー：はがす</small>
 <button id="save">今の見た目を画像で保存</button>
 <div class="row"><button id="bk" style="flex:1">バックアップ</button><button id="rs" style="flex:1">復元</button><input type="file" id="rsf" accept=".json,application/json" hidden></div>
 </aside>
 <main id="view"><div class="row views"><button data-v="2.6,1.25">液晶の裏</button><button data-v="0,0.75">パッド面</button><button data-v="0.4,2.75">底面</button></div></main>
 <img id="ghost" alt="">
+<div id="trim" hidden><div><h2>トリミング（枠の角をドラッグして範囲を選ぶ）</h2><canvas id="tc"></canvas>
+<div class="row" style="justify-content:center;margin-top:8px"><button id="tok" class="on">この範囲で読み込む</button><button id="tall">切り抜かない</button><button id="tno">中止</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), main=$('view');
@@ -320,28 +327,53 @@ function palette(c){library.push(c);
    if(h.face)add(c,h)};
   im.onpointercancel=()=>{g.style.display='none';im.onpointermove=im.onpointerup=null}};
 }
-function load(files){[...files].filter(f=>f.type.startsWith('image/')).forEach(f=>{
- const url=URL.createObjectURL(f),i=new Image();
- i.onload=()=>{const iw=i.width||512,ih=i.height||512,k=Math.min(1,1024/Math.max(iw,ih)),c=document.createElement('canvas');
-  c.width=iw*k;c.height=ih*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(url);palette(c)};
- i.src=url})}
+let queue=Promise.resolve();
+function load(files){[...files].filter(f=>f.type.startsWith('image/')).forEach(f=>{queue=queue.then(()=>new Promise(done=>{
+ const url=URL.createObjectURL(f),i=new Image(),end=()=>{URL.revokeObjectURL(url);done()};
+ i.onload=async()=>{const r=await trim(i,i.width||512,i.height||512);
+  if(r){const [x,y,w,h]=r,k=Math.min(1,1024/Math.max(w,h)),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(i,x,y,w,h,0,0,c.width,c.height);palette(c)}end()};
+ i.onerror=end;i.src=url}))})}
+// 切り抜き範囲を選ぶ画面。戻り値は元画像上の[x,y,幅,高さ]、中止はnull
+function trim(img,iw,ih){return new Promise(ok=>{
+ const m=$('trim'),c=$('tc'),g=c.getContext('2d'),k=Math.min(Math.min(innerWidth-48,640)/iw,innerHeight*.62/ih);
+ c.width=Math.max(1,iw*k);c.height=Math.max(1,ih*k);m.hidden=false;
+ let a=[0,0],b=[c.width,c.height],move=null;
+ const box_=()=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];
+ const draw=()=>{const [x,y,w,h]=box_();g.clearRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.rect(0,0,c.width,c.height);g.rect(x,y,w,h);g.fill('evenodd');
+  g.strokeStyle='#ff8a00';g.lineWidth=2;g.strokeRect(x,y,w,h);g.fillStyle='#ff8a00';[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(([px,py])=>g.fillRect(px-7,py-7,14,14))};
+ const at=e=>{const r=c.getBoundingClientRect();return[Math.max(0,Math.min(c.width,(e.clientX-r.left)*c.width/r.width)),Math.max(0,Math.min(c.height,(e.clientY-r.top)*c.height/r.height))]};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const p=at(e),[x,y,w,h]=box_();move=null;
+  const corner=[[x,y,x+w,y+h],[x+w,y,x,y+h],[x,y+h,x+w,y],[x+w,y+h,x,y]].find(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<28);
+  if(corner){a=[corner[2],corner[3]];b=p}
+  else if(p[0]>x&&p[0]<x+w&&p[1]>y&&p[1]<y+h&&(w<c.width-1||h<c.height-1))move={p,x,y,w,h};
+  else{a=p;b=p}draw()};
+ c.onpointermove=e=>{if(!c.hasPointerCapture(e.pointerId))return;const p=at(e);
+  if(move){const {x,y,w,h}=move,nx=Math.max(0,Math.min(c.width-w,x+p[0]-move.p[0])),ny=Math.max(0,Math.min(c.height-h,y+p[1]-move.p[1]));a=[nx,ny];b=[nx+w,ny+h]}else b=p;draw()};
+ const close=r=>{m.hidden=true;ok(r)};
+ $('tok').onclick=()=>{const [x,y,w,h]=box_();close(w<5||h<5?[0,0,iw,ih]:[x*iw/c.width,y*ih/c.height,w*iw/c.width,h*ih/c.height])};
+ $('tall').onclick=()=>close([0,0,iw,ih]);$('tno').onclick=()=>close(null);
+ draw()})}
 $('file').onchange=e=>{load(e.target.files);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files)});
 // カメラ操作
-let th=2.5,ph=1.15,dist=9;
+let th=2.5,ph=1.15,dist=innerWidth<700?12:9;
 const pts=new Map();let drag=null,pinch=0;
 const zoom=k=>dist=Math.max(3,Math.min(18,dist*k));
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);
  if(pts.size>1){drag=null;pinch=0;return}
  const h=pick(e);drag=h.s?{s:h.s}:h.lid?{q:h.lid}:{};select(h.s||null)};
 cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;pts.set(e.pointerId,e);
- if(pts.size>1){const [a,b]=[...pts.values()],n=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch&&n)zoom(pinch/n);pinch=n;return}
+ if(pts.size>1){const [a,b]=[...pts.values()],n=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2;
+  if(pinch){if(n)zoom(pinch.n/n);th-=(x-pinch.x)*.008;ph=Math.max(.15,Math.min(3,ph-(y-pinch.y)*.008))}pinch={n,x,y};return}
  if(!drag)return;
  if(drag.s){const h=pick(e);if(h.face){const p=faces[h.face].worldToLocal(h.point.clone());Object.assign(drag.s,{face:h.face,x:p.x,y:p.y});attach(drag.s)}}
  else if(drag.q)dragLid(drag.q,e.clientX-o.clientX,e.clientY-o.clientY);
  else{th-=(e.clientX-o.clientX)*.008;ph=Math.max(.15,Math.min(3,ph-(e.clientY-o.clientY)*.008))}};
-cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);drag=null;pinch=0};
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{pts.delete(e.pointerId);drag=null;pinch=0};
+['gesturestart','gesturechange'].forEach(n=>main.addEventListener(n,e=>e.preventDefault()));
 cv.addEventListener('wheel',e=>{e.preventDefault();const s=pick(e).s,d=e.deltaY||e.deltaX;
  if(s&&!e.ctrlKey){if(e.shiftKey)s.rot+=d>0?-.1:.1;else s.size=Math.max(.1,Math.min(5,s.size*(d>0?.93:1.07)));attach(s);select(s)}
  else zoom(d>0?1.08:.93)},{passive:false});
