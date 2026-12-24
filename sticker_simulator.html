@@ -10,7 +10,7 @@ body{font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic",Meiryo,sans-serif;d
 aside{width:270px;flex:none;background:#fff;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:12px}
 h1{font-size:16px}h2{font-size:13px;margin-bottom:5px}
 main{flex:1;position:relative;min-width:0;min-height:0}
-canvas{display:block;touch-action:none}
+canvas{display:block;touch-action:none}main{touch-action:none}
 button,select,.file{font:inherit;padding:7px 9px;border:1px solid #c5cedb;border-radius:7px;background:#fff;color:inherit;cursor:pointer}
 select{width:100%}
 .file{display:block;text-align:center;background:#2457d6;border-color:#2457d6;color:#fff}
@@ -56,7 +56,8 @@ main,#pal,#trim{-webkit-user-select:none;user-select:none;-webkit-touch-callout:
 回転<input type="range" id="sr" min="-180" max="180">
 画像の色
 <div class="row" id="colz" style="margin:5px 0;min-height:30px"></div>
-<label><input type="checkbox" id="ct"> 背景を透過</label><br>
+<div class="row"><label><input type="checkbox" id="ct"> 背景を透過</label><button id="pickc">選択色透過</button></div>
+<div class="row" id="keys" style="margin:4px 0"></div>
 透過の強さ<input type="range" id="ctv" min="5" max="200" value="45">
 <label><input type="checkbox" id="cta"> 内側の同じ色も透過</label>
 <div class="row"><button id="front">一番手前へ</button><button id="del">はがす</button><button id="clear">全部はがす</button></div></div>
@@ -240,6 +241,7 @@ function recolor(s){s.busy=false;const {data,labels,centers}=analyze(s.img),o=ne
  const delta=centers.map((c,k)=>s.to[k]?[0,1,2].map(n=>parseInt(s.to[k].substr(1+n*2,2),16)-c[n]):null);
  for(let i=0;i<labels.length;i++){const v=delta[labels[i]];if(v){const j=i*4;d[j]+=v[0];d[j+1]+=v[1];d[j+2]+=v[2]}}
  if(s.cut)erase(data.data,d,data.width,data.height,s.cut,s.all);
+ if(s.keys.length){const src=data.data;for(let j=0;j<d.length;j+=4)if(s.keys.some(c=>Math.hypot(src[j]-c[0],src[j+1]-c[1],src[j+2]-c[2])<=(s.tol||45)))d[j+3]=0}
  const cv2=s.canvas||(s.canvas=document.createElement('canvas'));cv2.width=o.width;cv2.height=o.height;cv2.getContext('2d').putImageData(o,0,0);
  s.mesh.material.map.image=cv2;s.mesh.material.map.needsUpdate=true}
 // 外周の色を背景とみなして透明にする
@@ -251,10 +253,19 @@ function erase(src,out,w,h,tol,all){
  const seen=new Uint8Array(w*h),q=[],add=i=>{if(!seen[i]){seen[i]=1;if(hit(i))q.push(i)}};
  for(let x=0;x<w;x++){add(x);add(w*(h-1)+x)}for(let y=0;y<h;y++){add(w*y);add(w*y+w-1)}
  while(q.length){const i=q.pop(),x=i%w;out[i*4+3]=0;if(x)add(i-1);if(x<w-1)add(i+1);if(i>=w)add(i-w);if(i<w*(h-1))add(i+w)}}
-function cutChange(){const s=sel;if(!s)return;s.cut=$('ct').checked?+$('ctv').value:0;s.all=$('cta').checked;
+let picking=false;
+function setPick(v){picking=v;cv.style.cursor=v?'crosshair':'';$('pickc').classList.toggle('on',v);$('pickc').textContent=v?'色をクリック':'選択色透過'}
+$('pickc').onclick=()=>setPick(!picking);
+function takeColor(h){const s=h.s,{data}=analyze(s.img),p=s.mesh.worldToLocal(h.point.clone());
+ const x=Math.min(data.width-1,Math.max(0,(p.x+.5)*data.width|0)),y=Math.min(data.height-1,Math.max(0,(.5-p.y)*data.height|0)),j=(y*data.width+x)*4;
+ if(data.data[j+3]<10)return;s.keys.push([data.data[j],data.data[j+1],data.data[j+2]]);s.tol=+$('ctv').value;recolor(s);select(s)}
+function showKeys(){const box_=$('keys');box_.textContent='';if(!sel)return;sel.keys.forEach((c,i)=>{const b=document.createElement('button');b.textContent='×';b.title='この色の透過をやめる';
+ b.style.cssText=`width:28px;height:28px;padding:0;border-radius:50%;background:${hex(c)};color:${c[0]+c[1]+c[2]>380?'#000':'#fff'}`;
+ b.onclick=()=>{const s=sel;s.keys.splice(i,1);recolor(s);showKeys()};box_.appendChild(b)})}
+function cutChange(){const s=sel;if(!s)return;s.tol=+$('ctv').value;s.cut=$('ct').checked?+$('ctv').value:0;s.all=$('cta').checked;
  if(!s.busy){s.busy=true;requestAnimationFrame(()=>recolor(s))}}
 ['ct','ctv','cta'].forEach(i=>$(i).oninput=cutChange);
-function showColors(){$('ct').checked=!!(sel&&sel.cut);$('cta').checked=!!(sel&&sel.all);if(sel&&sel.cut)$('ctv').value=sel.cut;const box_=$('colz');box_.textContent='';const s=sel;if(!s){box_.textContent='ステッカーを選ぶと表示されます';return}
+function showColors(){showKeys();if(sel&&sel.tol)$('ctv').value=sel.tol;$('ct').checked=!!(sel&&sel.cut);$('cta').checked=!!(sel&&sel.all);if(sel&&sel.cut)$('ctv').value=sel.cut;const box_=$('colz');box_.textContent='';const s=sel;if(!s){box_.textContent='ステッカーを選ぶと表示されます';return}
  analyze(s.img).centers.forEach((c,k)=>{const i=document.createElement('input');i.type='color';i.value=s.to[k]||hex(c);i.title='元の色 '+hex(c);
   i.oninput=()=>{s.to[k]=i.value;if(!s.busy){s.busy=true;requestAnimationFrame(()=>recolor(s))}};box_.appendChild(i)});
  const b=document.createElement('button');b.textContent='元の色に戻す';b.onclick=()=>{s.to=[];recolor(s);showColors()};box_.appendChild(b)}
@@ -264,13 +275,13 @@ function make(img,o){
  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1,24,24),new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.02,clippingPlanes:Array.from({length:8},()=>new THREE.Plane())}));
  const line=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),new THREE.LineBasicMaterial({color:0xff8a00,depthTest:false}));
  line.visible=false;mesh.add(line);
- const s={img,mesh,line,face:o.face,x:o.x,y:o.y,size:o.size,rot:o.rot,to:[...(o.to||[])],cut:o.cut||0,all:!!o.all};mesh.userData.s=s;
+ const s={img,mesh,line,face:o.face,x:o.x,y:o.y,size:o.size,rot:o.rot,to:[...(o.to||[])],cut:o.cut||0,all:!!o.all,keys:[...(o.keys||[])],tol:o.tol||0};mesh.userData.s=s;
  // 裏面（白い台紙側）。画像の形だけ使う
  const bm=new THREE.MeshBasicMaterial({map:tex,color:0xf1eee6,side:THREE.BackSide,transparent:true,alphaTest:.02,clippingPlanes:mesh.material.clippingPlanes});
  bm.onBeforeCompile=sh=>sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.a*=texture2D(map,vUv).a;');
  s.back=new THREE.Mesh(mesh.geometry,bm);s.back.visible=false;mesh.add(s.back);
  s.flat=mesh.geometry.attributes.position.array.slice();
- if(s.cut||s.to.some(v=>v))recolor(s);
+ if(s.cut||s.keys.length||s.to.some(v=>v))recolor(s);
  return s}
 function add(img,hit){const p=faces[hit.face].worldToLocal(hit.point.clone());
  const s=make(img,{face:hit.face,x:p.x,y:p.y,size:.8,rot:0});stickers.push(s);attach(s);select(s);animate(s,false,0)}
@@ -362,13 +373,16 @@ addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files)});
 let th=2.5,ph=1.15,dist=innerWidth<700?12:9;
 const pts=new Map();let drag=null,pinch=0;
 const zoom=k=>dist=Math.max(3,Math.min(18,dist*k));
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(e.isPrimary){pts.clear();pinch=0}pts.set(e.pointerId,e);
  if(pts.size>1){drag=null;pinch=0;return}
- const h=pick(e);drag=h.s?{s:h.s}:h.lid?{q:h.lid}:{};select(h.s||null)};
+ const h=pick(e);if(picking){setPick(false);if(h.s&&h.point){takeColor(h);drag=null;return}}
+ drag=h.s?{s:h.s}:h.lid?{q:h.lid,x:e.clientX,y:e.clientY}:{};select(h.s||null)};
 cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;pts.set(e.pointerId,e);
- if(pts.size>1){const [a,b]=[...pts.values()],n=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2;
-  if(pinch){if(n)zoom(pinch.n/n);th-=(x-pinch.x)*.008;ph=Math.max(.15,Math.min(3,ph-(y-pinch.y)*.008))}pinch={n,x,y};return}
+ if(pts.size>1){const [a,b]=[...pts.values()],n=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  if(!pinch)pinch={start:n,n,on:false};if(Math.abs(n-pinch.start)>24)pinch.on=true;
+  if(pinch.on&&n)zoom(pinch.n/n);pinch.n=n;return}
  if(!drag)return;
+ if(drag.q&&e.pointerType=='touch'&&!drag.fixed){const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);if(dx+dy<8)return;if(dx>dy)drag={};else drag.fixed=true}
  if(drag.s){const h=pick(e);if(h.face){const p=faces[h.face].worldToLocal(h.point.clone());Object.assign(drag.s,{face:h.face,x:p.x,y:p.y});attach(drag.s)}}
  else if(drag.q)dragLid(drag.q,e.clientX-o.clientX,e.clientY-o.clientY);
  else{th-=(e.clientX-o.clientX)*.008;ph=Math.max(.15,Math.min(3,ph-(e.clientY-o.clientY)*.008))}};
@@ -390,7 +404,7 @@ $('save').onclick=()=>{select(null);clip();renderer.render(scene,cam);const a=do
 new ResizeObserver(()=>{const w=main.clientWidth,h=main.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?50:35;cam.updateProjectionMatrix()}).observe(main);
 // バックアップと復元
 $('bk').onclick=()=>{const lists={pc:mode=='pc'?stickers:kept.pc||[],phone:mode=='phone'?stickers:kept.phone};
- const pack=l=>l.map(s=>({i:library.indexOf(s.img),face:s.face,x:s.x,y:s.y,size:s.size,rot:s.rot,to:s.to,cut:s.cut,all:s.all}));
+ const pack=l=>l.map(s=>({i:library.indexOf(s.img),face:s.face,x:s.x,y:s.y,size:s.size,rot:s.rot,to:s.to,cut:s.cut,all:s.all,keys:s.keys,tol:s.tol}));
  const data={app:'sticker-sim',images:library.map(c=>c.toDataURL()),pc:pack(lists.pc),phone:pack(lists.phone),mode,size:$('size').value,angle:ang,
   colors:[lidM,baseM,keyM].map(m=>'#'+m.color.getHexString()),tex:[...$('tex').children].findIndex(b=>b.classList.contains('on'))};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
