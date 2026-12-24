@@ -50,6 +50,9 @@ small{color:#5b6678;line-height:1.7}
 回転<input type="range" id="sr" min="-180" max="180">
 画像の色
 <div class="row" id="colz" style="margin:5px 0;min-height:30px"></div>
+<label><input type="checkbox" id="ct"> 背景を透過</label><br>
+透過の強さ<input type="range" id="ctv" min="5" max="200" value="45">
+<label><input type="checkbox" id="cta"> 内側の同じ色も透過</label>
 <div class="row"><button id="front">一番手前へ</button><button id="del">はがす</button><button id="clear">全部はがす</button></div></div>
 <small>一覧の画像を本体へドラッグ＆ドロップ（クリックでも貼れます）。<br>貼った後もドラッグで移動。<br>ステッカー上でホイール：拡大縮小<br>Shift＋ホイール：回転<br><b>液晶をドラッグ：開閉・角度調整</b><br>何もない所や本体をドラッグ：3D回転<br>ホイール・2本指ピンチ：ズーム<br>Deleteキー：はがす</small>
 <button id="save">今の見た目を画像で保存</button>
@@ -229,9 +232,22 @@ const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
 function recolor(s){s.busy=false;const {data,labels,centers}=analyze(s.img),o=new ImageData(new Uint8ClampedArray(data.data),data.width,data.height),d=o.data;
  const delta=centers.map((c,k)=>s.to[k]?[0,1,2].map(n=>parseInt(s.to[k].substr(1+n*2,2),16)-c[n]):null);
  for(let i=0;i<labels.length;i++){const v=delta[labels[i]];if(v){const j=i*4;d[j]+=v[0];d[j+1]+=v[1];d[j+2]+=v[2]}}
+ if(s.cut)erase(data.data,d,data.width,data.height,s.cut,s.all);
  const cv2=s.canvas||(s.canvas=document.createElement('canvas'));cv2.width=o.width;cv2.height=o.height;cv2.getContext('2d').putImageData(o,0,0);
  s.mesh.material.map.image=cv2;s.mesh.material.map.needsUpdate=true}
-function showColors(){const box_=$('colz');box_.textContent='';const s=sel;if(!s){box_.textContent='ステッカーを選ぶと表示されます';return}
+// 外周の色を背景とみなして透明にする
+function erase(src,out,w,h,tol,all){
+ const cs=[0,w-1,w*(h-1),w*h-1].map(i=>[src[i*4],src[i*4+1],src[i*4+2]]),df=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+ const sum=c=>cs.reduce((t,o)=>t+df(c,o),0),ref=cs.reduce((a,b)=>sum(b)<sum(a)?b:a);
+ const hit=i=>{const j=i*4;return src[j+3]<10||Math.hypot(src[j]-ref[0],src[j+1]-ref[1],src[j+2]-ref[2])<=tol};
+ if(all){for(let i=0;i<w*h;i++)if(hit(i))out[i*4+3]=0;return}
+ const seen=new Uint8Array(w*h),q=[],add=i=>{if(!seen[i]){seen[i]=1;if(hit(i))q.push(i)}};
+ for(let x=0;x<w;x++){add(x);add(w*(h-1)+x)}for(let y=0;y<h;y++){add(w*y);add(w*y+w-1)}
+ while(q.length){const i=q.pop(),x=i%w;out[i*4+3]=0;if(x)add(i-1);if(x<w-1)add(i+1);if(i>=w)add(i-w);if(i<w*(h-1))add(i+w)}}
+function cutChange(){const s=sel;if(!s)return;s.cut=$('ct').checked?+$('ctv').value:0;s.all=$('cta').checked;
+ if(!s.busy){s.busy=true;requestAnimationFrame(()=>recolor(s))}}
+['ct','ctv','cta'].forEach(i=>$(i).oninput=cutChange);
+function showColors(){$('ct').checked=!!(sel&&sel.cut);$('cta').checked=!!(sel&&sel.all);if(sel&&sel.cut)$('ctv').value=sel.cut;const box_=$('colz');box_.textContent='';const s=sel;if(!s){box_.textContent='ステッカーを選ぶと表示されます';return}
  analyze(s.img).centers.forEach((c,k)=>{const i=document.createElement('input');i.type='color';i.value=s.to[k]||hex(c);i.title='元の色 '+hex(c);
   i.oninput=()=>{s.to[k]=i.value;if(!s.busy){s.busy=true;requestAnimationFrame(()=>recolor(s))}};box_.appendChild(i)});
  const b=document.createElement('button');b.textContent='元の色に戻す';b.onclick=()=>{s.to=[];recolor(s);showColors()};box_.appendChild(b)}
@@ -241,13 +257,13 @@ function make(img,o){
  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1,24,24),new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.02,clippingPlanes:Array.from({length:8},()=>new THREE.Plane())}));
  const line=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),new THREE.LineBasicMaterial({color:0xff8a00,depthTest:false}));
  line.visible=false;mesh.add(line);
- const s={img,mesh,line,face:o.face,x:o.x,y:o.y,size:o.size,rot:o.rot,to:[...(o.to||[])]};mesh.userData.s=s;
+ const s={img,mesh,line,face:o.face,x:o.x,y:o.y,size:o.size,rot:o.rot,to:[...(o.to||[])],cut:o.cut||0,all:!!o.all};mesh.userData.s=s;
  // 裏面（白い台紙側）。画像の形だけ使う
  const bm=new THREE.MeshBasicMaterial({map:tex,color:0xf1eee6,side:THREE.BackSide,transparent:true,alphaTest:.02,clippingPlanes:mesh.material.clippingPlanes});
  bm.onBeforeCompile=sh=>sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.a*=texture2D(map,vUv).a;');
  s.back=new THREE.Mesh(mesh.geometry,bm);s.back.visible=false;mesh.add(s.back);
  s.flat=mesh.geometry.attributes.position.array.slice();
- if(s.to.some(v=>v))recolor(s);
+ if(s.cut||s.to.some(v=>v))recolor(s);
  return s}
 function add(img,hit){const p=faces[hit.face].worldToLocal(hit.point.clone());
  const s=make(img,{face:hit.face,x:p.x,y:p.y,size:.8,rot:0});stickers.push(s);attach(s);select(s);animate(s,false,0)}
@@ -342,7 +358,7 @@ $('save').onclick=()=>{select(null);clip();renderer.render(scene,cam);const a=do
 new ResizeObserver(()=>{const w=main.clientWidth,h=main.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?50:35;cam.updateProjectionMatrix()}).observe(main);
 // バックアップと復元
 $('bk').onclick=()=>{const lists={pc:mode=='pc'?stickers:kept.pc||[],phone:mode=='phone'?stickers:kept.phone};
- const pack=l=>l.map(s=>({i:library.indexOf(s.img),face:s.face,x:s.x,y:s.y,size:s.size,rot:s.rot,to:s.to}));
+ const pack=l=>l.map(s=>({i:library.indexOf(s.img),face:s.face,x:s.x,y:s.y,size:s.size,rot:s.rot,to:s.to,cut:s.cut,all:s.all}));
  const data={app:'sticker-sim',images:library.map(c=>c.toDataURL()),pc:pack(lists.pc),phone:pack(lists.phone),mode,size:$('size').value,angle:ang,
   colors:[lidM,baseM,keyM].map(m=>'#'+m.color.getHexString()),tex:[...$('tex').children].findIndex(b=>b.classList.contains('on'))};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
